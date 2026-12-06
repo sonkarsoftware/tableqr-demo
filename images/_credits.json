@@ -1,0 +1,492 @@
+{
+ "hakka-noodles": {
+  "term": "manual",
+  "file": "File:Vegetable Chow Mein in Shillong.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Vegetable_Chow_Mein_in_Shillong.jpg",
+  "artist": "ANKAN",
+  "license": "CC BY-SA 4.0"
+ },
+ "chilli-garlic-noodles": {
+  "term": "garlic noodles stir fry",
+  "file": "File:Chowmein (Nepali Stir-Fried Noodles).jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Chowmein_(Nepali_Stir-Fried_Noodles).jpg",
+  "artist": "SristiAwasthi21",
+  "license": "CC0"
+ },
+ "schezwan-noodles": {
+  "term": "szechuan noodles",
+  "file": "File:Szechuan noodles (5451231680).jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Szechuan_noodles_(5451231680).jpg",
+  "artist": "Karen and Brad Emerson",
+  "license": "CC BY 2.0"
+ },
+ "singapuri-noodles": {
+  "term": "singapore fried noodles",
+  "file": "File:Singapore style noodles.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Singapore_style_noodles.jpg",
+  "artist": "Charles Haynes from Sydney, Australia",
+  "license": "CC BY-SA 2.0"
+ },
+ "chicken-noodles": {
+  "term": "chicken chow mein",
+  "file": "File:Chicken Chow mein 1.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Chicken_Chow_mein_1.jpg",
+  "artist": "Gaurav Dhwaj Khadka",
+  "license": "CC BY-SA 4.0"
+ },
+ "egg-noodles": {
+  "term": "chow mein plate restaurant",
+  "file": "File:Chowmein - Chinjabi style.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Chowmein_-_Chinjabi_style.jpg",
+  "artist": "Missmansipants",
+  "license": "CC BY-SA 4.0"
+ },
+ "veg-momos": {
+  "term": "momo dumpling",
+  "file": "File:Steamed Momos - KOLKATA.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Steamed_Momos_-_KOLKATA.jpg",
+  "artist": "TAPAS KUMAR HALDER",
+  "license": "CC BY-SA 4.0"
+ },
+ "fried-momos": {
+  "term": "fried momo",
+  "file": "File:Fried momos of Salem.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Fried_momos_of_Salem.jpg",
+  "artist": "Thamizhpparithi Maari",
+  "license": "CC BY-SA 4.0"
+ },
+ "kurkure-momos": {
+  "term": "crispy fried dumpling",
+  "file": "File:Crispy momo - Napier, New Zealand.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Crispy_momo_-_Napier,_New_Zealand.jpg",
+  "artist": "Daderot",
+  "license": "CC0"
+ },
+ "paneer-momo": {
+  "term": "momo plate chutney",
+  "file": "File:A plate of momos from Assam.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:A_plate_of_momos_from_Assam.jpg",
+  "artist": "দিম্পল দাস",
+  "license": "CC BY-SA 4.0"
+ },
+ "dimsum": {
+  "term": "dim sum steamer basket",
+  "file": "File:Three dim sum in steamer basket.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Three_dim_sum_in_steamer_basket.jpg",
+  "artist": "Mshuang2",
+  "license": "CC0"
+ },
+ "kfc-chicken": {
+  "term": "southern fried chicken plate",
+  "file": "File:Coop's fried chicken, jambalaya, gumbo, New Orleans 2014.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Coop%27s_fried_chicken,_jambalaya,_gumbo,_New_Orleans_2014.jpg",
+  "artist": "Krista",
+  "license": "CC BY 2.0"
+ },
+ "dragon-chicken": {
+  "term": "sweet and sour chicken",
+  "file": "File:Sweet and Sour Chicken.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Sweet_and_Sour_Chicken.JPG",
+  "artist": "Miansari66",
+  "license": "CC0"
+ },
+ "prawn-chilli": {
+  "term": "chilli prawns",
+  "file": "File:Chilli prawns fry.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Chilli_prawns_fry.jpg",
+  "artist": "Shristi Kapali",
+  "license": "CC BY-SA 4.0"
+ },
+ "fish-chilli": {
+  "term": "chilli fish dry indian",
+  "file": "File:Butter Fish Curry.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Butter_Fish_Curry.jpg",
+  "artist": "Limon sir",
+  "license": "CC BY-SA 4.0"
+ },
+ "corn-dog": {
+  "term": "corn dog",
+  "file": "File:Corn dog 001.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Corn_dog_001.jpg",
+  "artist": "Ocdp",
+  "license": "CC0"
+ },
+ "takoyaki": {
+  "term": "takoyaki",
+  "file": "File:Takoyaki by yomi955.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Takoyaki_by_yomi955.jpg",
+  "artist": "heiwa4126",
+  "license": "CC BY 2.0"
+ },
+ "ramen": {
+  "term": "ramen bowl",
+  "file": "File:Ramen Bowl 2.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Ramen_Bowl_2.jpg",
+  "artist": "Shisma",
+  "license": "CC BY 4.0"
+ },
+ "thukpa": {
+  "term": "thukpa",
+  "file": "File:Thukpa, Tibetan noodle in Osaka, Japan.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Thukpa,_Tibetan_noodle_in_Osaka,_Japan.jpg",
+  "artist": "m-louis from Osaka",
+  "license": "CC BY-SA 2.0"
+ },
+ "garlic-bread": {
+  "term": "garlic bread cheese",
+  "file": "File:Korean cream cheese garlic bread.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Korean_cream_cheese_garlic_bread.jpg",
+  "artist": "Asecretfanfare",
+  "license": "CC BY-SA 4.0"
+ },
+ "bao": {
+  "term": "bao buns steamed chinese",
+  "file": "File:大包.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:%E5%A4%A7%E5%8C%85.jpg",
+  "artist": "Pokman817",
+  "license": "CC BY-SA 3.0"
+ },
+ "gyoza": {
+  "term": "japanese gyoza dumplings plate",
+  "file": "File:JP 日本 Japan 沖繩 OKINAWA 那霸 Naha 琉球新麺 通堂 Ryukyu Shinmen Tondo Orokuhonten 煎餃子 pan fried Gyoza dumpling January 2025 R12S 03.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:JP_%E6%97%A5%E6%9C%AC_Japan_%E6%B2%96%E7%B9%A9_OKINAWA_%E9%82%A3%E9%9C%B8_Naha_%E7%90%89%E7%90%83%E6%96%B0%E9%BA%BA_%E9%80%9A%E5%A0%82_Ryukyu_Shinmen_Tondo_Orokuhonten_%E7%85%8E%E9%A4%83%E5%AD%90_pan_fried_Gyoza_dumpling_January_2025_R12S_03.jpg",
+  "artist": "Naha Mama Pavilionz",
+  "license": "CC0"
+ },
+ "chilli-momos": {
+  "term": "momo chilli sauce plate",
+  "file": "File:Momo nepal.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Momo_nepal.jpg",
+  "artist": "Kushal Goyal",
+  "license": "CC BY-SA 3.0"
+ },
+ "chicken-momos": {
+  "term": "chicken momo",
+  "file": "File:Chicken Momo-MB46.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Chicken_Momo-MB46.jpg",
+  "artist": "Rajeeb Dutta",
+  "license": "CC BY-SA 4.0"
+ },
+ "veg-fried-rice": {
+  "term": "fried rice wok vegetables",
+  "file": "File:Veg Chinese Fried Rice Recipe By Sonia Goyal.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Veg_Chinese_Fried_Rice_Recipe_By_Sonia_Goyal.jpg",
+  "artist": "Sonia Goyal Jaipur",
+  "license": "CC BY-SA 2.0"
+ },
+ "chicken-fried-rice": {
+  "term": "chicken fried rice",
+  "file": "File:Fried rice with chicken and egg.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Fried_rice_with_chicken_and_egg.jpg",
+  "artist": "daSupremo",
+  "license": "CC BY-SA 4.0"
+ },
+ "egg-fried-rice": {
+  "term": "egg fried rice chinese restaurant",
+  "file": "File:Chinese egg fried rice.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Chinese_egg_fried_rice.jpg",
+  "artist": "Euniceyeoh07",
+  "license": "CC BY-SA 4.0"
+ },
+ "paneer-fried-rice": {
+  "term": "paneer pulao",
+  "file": "File:Paneer pulao and raita.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Paneer_pulao_and_raita.jpg",
+  "artist": "Shruti1493",
+  "license": "CC BY-SA 4.0"
+ },
+ "manchurian-fried-rice": {
+  "term": "veg manchurian with fried rice",
+  "file": "File:Homemade Veg Manchurian and fried rice.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Homemade_Veg_Manchurian_and_fried_rice.jpg",
+  "artist": "Nehabca24",
+  "license": "CC BY-SA 4.0"
+ },
+ "chilli-potato": {
+  "term": "honey chilli potato crispy",
+  "file": "File:Crispy honey chilli potato.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Crispy_honey_chilli_potato.JPG",
+  "artist": "Hrishikes",
+  "license": "CC BY-SA 4.0"
+ },
+ "chilli-paneer": {
+  "term": "chilli paneer",
+  "file": "File:Chilly Paneer 01.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Chilly_Paneer_01.jpg",
+  "artist": "Marajozkee",
+  "license": "CC BY-SA 4.0"
+ },
+ "chilli-mushroom": {
+  "term": "mushroom manchurian",
+  "file": "File:Mushroom Manchurian dry.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Mushroom_Manchurian_dry.jpg",
+  "artist": "Anuradhayeluri",
+  "license": "CC BY-SA 4.0"
+ },
+ "lotus-stem": {
+  "term": "crispy lotus stem",
+  "file": "File:Crispy Lotus Stem.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Crispy_Lotus_Stem.jpg",
+  "artist": "Sumit Surai",
+  "license": "CC BY-SA 4.0"
+ },
+ "manchurian": {
+  "term": "gobi manchurian",
+  "file": "File:Gobi manchurian.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Gobi_manchurian.jpg",
+  "artist": "scaredy_kat",
+  "license": "CC BY 2.5"
+ },
+ "baby-corn": {
+  "term": "crispy baby corn",
+  "file": "File:Crispy chilli baby corn.....jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Crispy_chilli_baby_corn.....jpg",
+  "artist": "Dikshita Bairagi",
+  "license": "CC BY-SA 4.0"
+ },
+ "salt-pepper": {
+  "term": "salt and pepper tofu",
+  "file": "File:Salt and Pepper Tofu 1.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Salt_and_Pepper_Tofu_1.jpg",
+  "artist": "Neodymium+Nd",
+  "license": "CC BY 4.0"
+ },
+ "spring-roll": {
+  "term": "spring rolls plate",
+  "file": "File:Spring rolls at restaurant Long Wall in June 2024.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Spring_rolls_at_restaurant_Long_Wall_in_June_2024.jpg",
+  "artist": "JIP",
+  "license": "CC BY-SA 4.0"
+ },
+ "chilli-chicken": {
+  "term": "chilli chicken",
+  "file": "File:Chicken Chilli 1.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Chicken_Chilli_1.jpg",
+  "artist": "Gaurav Dhwaj Khadka",
+  "license": "CC BY-SA 4.0"
+ },
+ "chicken-65": {
+  "term": "chicken 65",
+  "file": "File:Chicken 65 (Dish).jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Chicken_65_(Dish).jpg",
+  "artist": "Amiyashrivastava",
+  "license": "CC BY-SA 3.0"
+ },
+ "chicken-lollipop": {
+  "term": "chicken lollipop",
+  "file": "File:Chicken lollipop in Goa.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Chicken_lollipop_in_Goa.jpg",
+  "artist": "Peiling Tan from Singapore, Singapore",
+  "license": "CC BY 2.0"
+ },
+ "chicken-wings": {
+  "term": "buffalo wings plate",
+  "file": "File:Buffalo wings-01.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Buffalo_wings-01.jpg",
+  "artist": "Clotee Pridgen Allochuku",
+  "license": "CC BY 2.0"
+ },
+ "korean-wings": {
+  "term": "korean fried chicken",
+  "file": "File:Korean fried chicken 240206.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Korean_fried_chicken_240206.jpg",
+  "artist": "Startandstar",
+  "license": "CC0"
+ },
+ "kung-pao": {
+  "term": "kung pao chicken",
+  "file": "File:Kung Pao Chicken at Yujiayan Restaurant (20230510123120).jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Kung_Pao_Chicken_at_Yujiayan_Restaurant_(20230510123120).jpg",
+  "artist": "N509FZ",
+  "license": "CC BY-SA 4.0"
+ },
+ "chicken-bao": {
+  "term": "steamed bun chicken",
+  "file": "File:Night Market Fried Chicken Bao- 5 spice buttermilk fried chicken, kale pea sprout sesame slaw, steamed bun.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Night_Market_Fried_Chicken_Bao-_5_spice_buttermilk_fried_chicken,_kale_pea_sprout_sesame_slaw,_steamed_bun.jpg",
+  "artist": "T.Tseng",
+  "license": "CC BY 2.0"
+ },
+ "margherita": {
+  "term": "margherita pizza",
+  "file": "File:Margherita Originale.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Margherita_Originale.JPG",
+  "artist": "Mario56",
+  "license": "CC BY-SA 3.0"
+ },
+ "paneer-pizza": {
+  "term": "indian paneer pizza",
+  "file": "File:Malai Paneer Pizza from India.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Malai_Paneer_Pizza_from_India.jpg",
+  "artist": "Barthateslisa",
+  "license": "CC BY-SA 4.0"
+ },
+ "mushroom-pizza": {
+  "term": "vegetarian pizza mushroom cheese",
+  "file": "File:Vegetarian pizza, Iran.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Vegetarian_pizza,_Iran.jpg",
+  "artist": "Milad Mosapoor",
+  "license": "Attribution"
+ },
+ "chicken-pizza": {
+  "term": "chicken pizza",
+  "file": "File:Chicken Pizza 1.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Chicken_Pizza_1.jpg",
+  "artist": "Gaurav Dhwaj Khadka",
+  "license": "CC BY-SA 4.0"
+ },
+ "white-pasta": {
+  "term": "fettuccine alfredo",
+  "file": "File:Chicken fettuccine alfredo.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Chicken_fettuccine_alfredo.JPG",
+  "artist": "Dllu",
+  "license": "CC BY-SA 4.0"
+ },
+ "red-pasta": {
+  "term": "penne arrabbiata",
+  "file": "File:Penne Arrabbiata.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Penne_Arrabbiata.jpg",
+  "artist": "Petar Milošević",
+  "license": "CC BY-SA 4.0"
+ },
+ "chicken-pasta": {
+  "term": "penne pasta chicken cream",
+  "file": "File:Pasta with a Chicken Lemon Cream Sauce (764644143).jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Pasta_with_a_Chicken_Lemon_Cream_Sauce_(764644143).jpg",
+  "artist": "Sharon Mollerus from Duluth, USA",
+  "license": "CC BY 2.0"
+ },
+ "veg-burger": {
+  "term": "veggie burger",
+  "file": "File:Fancy Veggie Burger and Fries - Joe's Burger House 2024-07-07.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Fancy_Veggie_Burger_and_Fries_-_Joe%27s_Burger_House_2024-07-07.jpg",
+  "artist": "Andy Li",
+  "license": "CC0"
+ },
+ "cheese-burger": {
+  "term": "cheeseburger",
+  "file": "File:Cheeseburger with onions at Hatfield Heath Festival 2017.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Cheeseburger_with_onions_at_Hatfield_Heath_Festival_2017.jpg",
+  "artist": "Acabashi",
+  "license": "CC BY-SA 4.0"
+ },
+ "chicken-burger": {
+  "term": "chicken burger bun lettuce",
+  "file": "File:Argentine chicken burger sandwich with lettuce, tomato, fried egg, and mozzarella cheese on Don Yeyo bun - Close-up.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Argentine_chicken_burger_sandwich_with_lettuce,_tomato,_fried_egg,_and_mozzarella_cheese_on_Don_Yeyo_bun_-_Close-up.jpg",
+  "artist": "Horacio Cambeiro",
+  "license": "CC BY-SA 3.0"
+ },
+ "thai-rice": {
+  "term": "thai fried rice pineapple",
+  "file": "File:Pineapple fried rice at Banana Leaf in Milpitas, California.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Pineapple_fried_rice_at_Banana_Leaf_in_Milpitas,_California.jpg",
+  "artist": "Grendelkhan",
+  "license": "CC BY-SA 4.0"
+ },
+ "american-fried-rice": {
+  "term": "american fried rice",
+  "file": "File:American fried rice.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:American_fried_rice.jpg",
+  "artist": "Biyu Lau",
+  "license": "CC BY 2.0"
+ },
+ "veg-sandwich": {
+  "term": "vegetable sandwich",
+  "file": "File:Vegetable Sandwich 2.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Vegetable_Sandwich_2.jpg",
+  "artist": "Ganesh Mohan T",
+  "license": "CC BY-SA 4.0"
+ },
+ "chicken-sandwich": {
+  "term": "chicken sandwich",
+  "file": "File:Chicken sandwich.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Chicken_sandwich.jpg",
+  "artist": "Tmannya",
+  "license": "CC BY-SA 3.0"
+ },
+ "masala-tea": {
+  "term": "masala chai",
+  "file": "File:Masala Chai.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Masala_Chai.jpg",
+  "artist": "Ganesh Mohan T",
+  "license": "CC BY-SA 4.0"
+ },
+ "mint-tea": {
+  "term": "mint tea glass",
+  "file": "File:Mint tea in a glass (35948546).jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Mint_tea_in_a_glass_(35948546).jpg",
+  "artist": "Check Out Cwdaly Com",
+  "license": "CC BY 3.0"
+ },
+ "french-fries": {
+  "term": "manual",
+  "file": "File:French Fries with Ketchup 02.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:French_Fries_with_Ketchup_02.jpg",
+  "artist": "Kritzolina",
+  "license": "CC BY-SA 4.0"
+ },
+ "peri-fries": {
+  "term": "peri peri fries",
+  "file": "File:Fries (Peri Peri) 2026.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Fries_(Peri_Peri)_2026.jpg",
+  "artist": "Gpkp",
+  "license": "CC BY-SA 4.0"
+ },
+ "mojito": {
+  "term": "mojito cocktail",
+  "file": "File:Fresh Mojito Premium.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Fresh_Mojito_Premium.jpg",
+  "artist": "Rjcastillo",
+  "license": "CC BY-SA 4.0"
+ },
+ "mint-mojito": {
+  "term": "manual",
+  "file": "File:Alcohol-free mojito and ice cream.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Alcohol-free_mojito_and_ice_cream.jpg",
+  "artist": "JIP",
+  "license": "CC BY-SA 4.0"
+ },
+ "strawberry-mojito": {
+  "term": "strawberry drink glass mint",
+  "file": "File:Strawberry Mojito (Unsplash).jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Strawberry_Mojito_(Unsplash).jpg",
+  "artist": "Neha Deshmukh nehadeshmukh",
+  "license": "CC0"
+ },
+ "cold-coffee": {
+  "term": "iced coffee glass",
+  "file": "File:Iced Coffee in Glass - Sunshine Coffee - Laramie Cafe (53838344552).jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Iced_Coffee_in_Glass_-_Sunshine_Coffee_-_Laramie_Cafe_(53838344552).jpg",
+  "artist": "Tony Webster",
+  "license": "CC BY 2.0"
+ },
+ "cappuccino": {
+  "term": "cappuccino coffee cup foam",
+  "file": "File:Cappuccino topped with dry milk foam, as being served at Bakeshop, Prague.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Cappuccino_topped_with_dry_milk_foam,_as_being_served_at_Bakeshop,_Prague.jpg",
+  "artist": "Jazzbobrown",
+  "license": "CC BY-SA 3.0"
+ },
+ "black-coffee": {
+  "term": "black coffee cup",
+  "file": "File:A small cup of coffee.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:A_small_cup_of_coffee.JPG",
+  "artist": "Julius Schorzman",
+  "license": "CC BY-SA 2.0"
+ },
+ "hero": {
+  "term": "restaurant dining room interior",
+  "file": "File:Restaurant room of Amantaka luxury Resort & Hotel in Luang Prabang Laos.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Restaurant_room_of_Amantaka_luxury_Resort_%26_Hotel_in_Luang_Prabang_Laos.jpg",
+  "artist": "Basile Morin",
+  "license": "CC BY-SA 4.0"
+ },
+ "pulse-mojito": {
+  "term": "manual",
+  "file": "File:Mocktail at Palate.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Mocktail_at_Palate.jpg",
+  "artist": "Misaochaaan",
+  "license": "CC BY-SA 3.0"
+ }
+}
