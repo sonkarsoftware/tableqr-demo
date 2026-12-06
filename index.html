@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>TableQR Restaurant Ordering</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="shell">
+
+  <!-- demo control strip: not part of the guest app -->
+  <div class="demobar">
+    <span class="dot"></span>
+    <span class="lbl">Demo</span>
+    <select id="demoRest" aria-label="Restaurant"></select>
+    <select id="demoTable" aria-label="Table"></select>
+    <span class="spacer"></span>
+    <button class="lnk" id="demoGuest" aria-current="true">Guest</button>
+    <button class="lnk" id="demoAdmin">Owner</button>
+  </div>
+
+  <!-- 1. scan landing -->
+  <section class="screen on" id="scrStart">
+    <div class="hero">
+      <img id="heroImg" alt="" src="images/hero.jpg">
+      <div class="veil"></div>
+      <div class="cap">
+        <span class="brandmark" id="brandMark">Scan &amp; Order</span>
+        <h1 id="heroName">Gupshup</h1>
+        <div class="sub" id="heroTag">Good food &middot; Good mood</div>
+      </div>
+    </div>
+    <div class="welcome">
+      <div class="row" style="justify-content:space-between">
+        <span class="tablechip">You are at <b id="heroTable">Table 05</b></span>
+        <span class="faint" style="font-size:12px" id="heroHours"></span>
+      </div>
+      <h2 style="margin-top:18px">Order from your table</h2>
+      <p class="muted" style="margin:4px 0 0;font-size:13.5px">
+        Tell us who to bring it to. Both fields are optional &mdash; skip and the kitchen still
+        knows the table.
+      </p>
+      <div style="margin-top:18px">
+        <label class="field"><span>Your name <i class="opt">optional</i></span>
+          <input id="inName" type="text" placeholder="e.g. Shivam" autocomplete="name"></label>
+        <label class="field"><span>Mobile number <i class="opt">optional &mdash; only to call you when it is ready</i></span>
+          <input id="inPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="10 digits"></label>
+      </div>
+      <button class="btn primary block" id="goMenu">See the menu</button>
+      <button class="btn ghost block" id="skipMenu" style="margin-top:9px">Skip, just show the menu</button>
+      <div class="steps">
+        <div class="step"><i>1</i><span>Scan the QR on your table. No app, no sign-up.</span></div>
+        <div class="step"><i>2</i><span>Pick what you want and send it to the kitchen.</span></div>
+        <div class="step"><i>3</i><span>The counter confirms and tells you how long it will take.</span></div>
+      </div>
+    </div>
+    <div class="foot">
+      <b id="footName">Gupshup Cafe and Restaurant</b><br>
+      <span id="footAddr"></span><br><span id="footPhone"></span>
+    </div>
+  </section>
+
+  <!-- 2. menu -->
+  <section class="screen" id="scrMenu">
+    <div class="appbar">
+      <div class="line1">
+        <div class="who">
+          <b id="mbName">Gupshup</b>
+          <small id="mbSub">Table 05</small>
+        </div>
+        <button class="iconbtn" id="btnSearch" aria-label="Search the menu">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+        </button>
+      </div>
+      <div class="searchwrap" id="searchWrap" hidden>
+        <input id="inSearch" type="search" placeholder="Search for momos, pizza, cold coffee…">
+      </div>
+      <div class="chips" id="dietChips"></div>
+      <div class="chips" id="cuisineChips"></div>
+    </div>
+    <div class="catbar"><div class="chips" id="catChips"></div></div>
+    <div id="menuBody"></div>
+    <div class="foot">
+      <b id="menuFootName"></b><br>Prices in rupees. Taxes shown at checkout.
+    </div>
+  </section>
+
+  <!-- 3. cart -->
+  <section class="screen" id="scrCart">
+    <div class="topbar">
+      <button class="iconbtn" id="cartBack" aria-label="Back to menu">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+          stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg>
+      </button>
+      <h2>Your order</h2>
+      <span class="tablechip" id="cartTable" style="margin-left:auto">Table 05</span>
+    </div>
+    <div id="cartBody"></div>
+  </section>
+
+  <!-- 4. order status -->
+  <section class="screen" id="scrOrder"><div id="orderBody"></div></section>
+
+  <!-- 5. owner / counter panel -->
+  <section class="screen" id="scrAdmin">
+    <div class="adminbar">
+      <div class="hd">
+        <h2 id="adName">Counter</h2>
+        <span class="live"><i></i>Live</span>
+      </div>
+      <div class="tabs" id="adTabs">
+        <button data-tab="orders" aria-selected="true">Orders</button>
+        <button data-tab="menu" aria-selected="false">Menu</button>
+        <button data-tab="qr" aria-selected="false">Table QR</button>
+        <button data-tab="setup" aria-selected="false">Setup</button>
+      </div>
+    </div>
+    <div id="adminBody"></div>
+  </section>
+
+  <!-- floating cart bar -->
+  <div class="cartbar" id="cartBar">
+    <div class="in">
+      <div>
+        <b id="cbCount">2 items</b>
+        <small id="cbTotal">₹240</small>
+      </div>
+      <button class="go" id="cbGo">View cart
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"
+          stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Dish details">
+  <div class="grab"></div>
+  <div id="sheetBody"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="data.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

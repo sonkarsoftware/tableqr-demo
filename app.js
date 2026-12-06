@@ -1,0 +1,730 @@
+/* TableQR — demo application logic.
+   No backend: state lives in localStorage so the guest view and the owner view
+   on the same device talk to each other, exactly like the real thing will. */
+(function () {
+  "use strict";
+
+  var LS = "tableqr.demo.v3";
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  var S = {
+    rid: "gupshup", table: 5, guest: { name: "", phone: "" },
+    cart: {}, orders: [], overrides: {}, settings: {},
+    pay: "counter", note: "",
+    diet: "all", cuisine: "all", q: "",
+    adTab: "orders", activeOrder: null, etaPick: {}, etaMsg: {}
+  };
+
+  /* ---------------- storage ---------------- */
+  function save() {
+    try {
+      localStorage.setItem(LS, JSON.stringify({
+        rid: S.rid, table: S.table, guest: S.guest, cart: S.cart, orders: S.orders,
+        overrides: S.overrides, settings: S.settings, activeOrder: S.activeOrder, note: S.note
+      }));
+    } catch (e) { /* private mode: the demo still works, it just forgets */ }
+  }
+  function load() {
+    try {
+      var raw = localStorage.getItem(LS);
+      if (!raw) return;
+      var d = JSON.parse(raw);
+      ["rid", "table", "guest", "cart", "orders", "overrides", "settings", "activeOrder", "note"]
+        .forEach(function (k) { if (d[k] !== undefined && d[k] !== null) S[k] = d[k]; });
+    } catch (e) { /* ignore a corrupt or blocked store */ }
+  }
+
+  /* ---------------- model ---------------- */
+  function rest() {
+    var r = RESTAURANTS.filter(function (x) { return x.id === S.rid; })[0] || RESTAURANTS[0];
+    var ov = S.settings[r.id] || {};
+    return Object.assign({}, r, ov);
+  }
+  function items() {
+    var r = rest();
+    return r.items.map(function (it) {
+      var o = S.overrides[r.id + "/" + it.id] || {};
+      return Object.assign({}, it, o);
+    });
+  }
+  function itemById(id) {
+    return items().filter(function (i) { return i.id === id; })[0];
+  }
+  function money(n) {
+    return rest().currency + Number(n).toLocaleString("en-IN");
+  }
+  function cartLines() {
+    return Object.keys(S.cart).map(function (id) {
+      var it = itemById(id);
+      if (!it) return null;
+      return { id: id, name: it.name, veg: it.veg, price: it.price, qty: S.cart[id], img: it.img };
+    }).filter(Boolean);
+  }
+  function cartCount() {
+    return cartLines().reduce(function (a, l) { return a + l.qty; }, 0);
+  }
+  function cartSub() {
+    return cartLines().reduce(function (a, l) { return a + l.qty * l.price; }, 0);
+  }
+  function taxOn(sub) { return Math.round(sub * (Number(rest().taxPercent) || 0) / 100); }
+  function myOrders() {
+    return S.orders.filter(function (o) { return o.rid === S.rid; });
+  }
+
+  /* ---------------- chrome ---------------- */
+  var VIEWS = { start: "scrStart", menu: "scrMenu", cart: "scrCart", order: "scrOrder", admin: "scrAdmin" };
+  function view() {
+    var h = (location.hash || "").replace("#", "");
+    return VIEWS[h] ? h : "start";
+  }
+  function go(v) {
+    if (v === "start") { if (location.hash) location.hash = ""; else render(); }
+    else if (location.hash.replace("#", "") === v) render();
+    else location.hash = v;
+    window.scrollTo(0, 0);
+  }
+  var toastTimer;
+  function toast(msg) {
+    var t = $("#toast");
+    t.textContent = msg;
+    t.classList.add("on");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove("on"); }, 1700);
+  }
+
+  /* ---------------- render: router ---------------- */
+  function render() {
+    var v = view();
+    Object.keys(VIEWS).forEach(function (k) {
+      $("#" + VIEWS[k]).classList.toggle("on", k === v);
+    });
+    $("#demoGuest").setAttribute("aria-current", v === "admin" ? "false" : "true");
+    $("#demoAdmin").setAttribute("aria-current", v === "admin" ? "true" : "false");
+    document.documentElement.style.setProperty("--accent", rest().accent);
+    document.documentElement.style.setProperty("--accent-deep", rest().accentDeep);
+    if (v === "start") renderStart();
+    if (v === "menu") renderMenu();
+    if (v === "cart") renderCart();
+    if (v === "order") renderOrder();
+    if (v === "admin") renderAdmin();
+    renderCartBar(v);
+  }
+
+  function renderCartBar(v) {
+    var n = cartCount();
+    var show = n > 0 && (v === "menu");
+    $("#cartBar").classList.toggle("on", show);
+    if (!show) return;
+    $("#cbCount").textContent = n + (n === 1 ? " item" : " items");
+    $("#cbTotal").textContent = money(cartSub()) + " · " + rest().name;
+  }
+
+  /* ---------------- 1. scan landing ---------------- */
+  function renderStart() {
+    var r = rest();
+    $("#heroImg").src = r.hero;
+    $("#heroName").textContent = r.name;
+    $("#heroTag").textContent = r.tagline;
+    $("#heroTable").textContent = "Table " + pad(S.table);
+    $("#heroHours").textContent = "Open " + r.openHours;
+    $("#footName").textContent = r.legalName;
+    $("#footAddr").textContent = r.address;
+    $("#footPhone").textContent = "Phone " + r.phone;
+    $("#inName").value = S.guest.name || "";
+    $("#inPhone").value = S.guest.phone || "";
+  }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+
+  /* ---------------- 2. menu ---------------- */
+  function renderMenu() {
+    var r = rest();
+    $("#mbName").textContent = r.name;
+    $("#mbSub").textContent = "Table " + pad(S.table) +
+      (S.guest.name ? " · " + S.guest.name : "") + " · " + r.tagline;
+    $("#menuFootName").textContent = r.legalName;
+
+    var diets = [["all", "Everything"], ["veg", "Veg"], ["nonveg", "Non-veg"]];
+    $("#dietChips").innerHTML = diets.map(function (d) {
+      var cls = "chip" + (d[0] === "veg" ? " veg" : d[0] === "nonveg" ? " nonveg" : "");
+      var mk = d[0] === "all" ? "" : '<span class="mk"></span>';
+      return '<button class="' + cls + '" data-diet="' + d[0] + '" aria-pressed="' +
+        (S.diet === d[0]) + '">' + mk + d[1] + "</button>";
+    }).join("");
+
+    var cuis = {};
+    r.categories.forEach(function (c) { cuis[c.cuisine] = true; });
+    var clist = [["all", "All kitchens"]].concat(Object.keys(cuis).map(function (k) {
+      return [k, CUISINES[k] || k];
+    }));
+    $("#cuisineChips").innerHTML = clist.map(function (c) {
+      return '<button class="chip" data-cuisine="' + c[0] + '" aria-pressed="' +
+        (S.cuisine === c[0]) + '">' + esc(c[1]) + "</button>";
+    }).join("");
+
+    var all = items();
+    var shown = all.filter(function (it) {
+      if (S.diet === "veg" && !it.veg) return false;
+      if (S.diet === "nonveg" && it.veg) return false;
+      if (S.cuisine !== "all" && it.cuisine !== S.cuisine) return false;
+      if (S.q) {
+        var q = S.q.toLowerCase();
+        if ((it.name + " " + it.desc).toLowerCase().indexOf(q) < 0) return false;
+      }
+      return true;
+    });
+
+    var cats = r.categories.filter(function (c) {
+      return shown.some(function (i) { return i.cat === c.id; });
+    });
+    $("#catChips").innerHTML = cats.map(function (c) {
+      var n = shown.filter(function (i) { return i.cat === c.id; }).length;
+      return '<button class="chip" data-jump="cat-' + c.id + '">' + esc(c.name) +
+        ' <span class="faint">' + n + "</span></button>";
+    }).join("");
+
+    var html = "";
+    var plain = !S.q && S.diet === "all" && S.cuisine === "all";
+    if (plain) {
+      var best = all.filter(function (i) { return i.tags.indexOf("b") >= 0 && i.available; }).slice(0, 10);
+      if (best.length) {
+        html += '<div class="sec"><div class="sechead"><h3>Most ordered</h3>' +
+          "<span>what this table usually gets</span></div><div class=\"rail\">" +
+          best.map(railCard).join("") + "</div></div>";
+      }
+    }
+    if (!shown.length) {
+      html += '<div class="empty">Nothing matches that.<br>Try another filter or clear the search.</div>';
+    }
+    cats.forEach(function (c) {
+      var list = shown.filter(function (i) { return i.cat === c.id; })
+        .sort(function (a, b) { return a.order - b.order; });
+      html += '<div class="catsec" id="cat-' + c.id + '"><div class="cathead"><h3>' +
+        esc(c.name) + '</h3><span>' + list.length + " dishes</span></div>" +
+        '<div class="items">' + list.map(itemRow).join("") + "</div></div>";
+    });
+    $("#menuBody").innerHTML = html;
+  }
+
+  function markFor(it) { return '<span class="mark' + (it.veg ? "" : " n") + '" aria-label="' + (it.veg ? "Veg" : "Non-veg") + '"></span>'; }
+  function tagsFor(it) {
+    return it.tags.map(function (t) {
+      return TAG_LABEL[t] ? '<span class="tag ' + t + '">' + TAG_LABEL[t] + "</span>" : "";
+    }).join("");
+  }
+  function railCard(it) {
+    return '<button class="railcard" data-open="' + it.id + '">' +
+      '<img loading="lazy" src="' + it.img + '" alt="' + esc(it.name) + '">' +
+      '<div class="b"><div class="tagrow">' + markFor(it) + "</div>" +
+      '<div class="nm">' + esc(it.name) + "</div>" +
+      '<div class="pr">' + money(it.price) + "</div></div></button>";
+  }
+  function itemRow(it) {
+    var q = S.cart[it.id] || 0;
+    var act = !it.available
+      ? '<div class="soldout">Finished today</div>'
+      : q
+        ? '<div class="stepper"><button data-dec="' + it.id + '" aria-label="One less">−</button>' +
+          "<span>" + q + '</span><button data-inc="' + it.id + '" aria-label="One more">+</button></div>'
+        : '<button class="addbtn" data-add="' + it.id + '">ADD</button>';
+    return '<div class="item' + (it.available ? "" : " off") + '">' +
+      '<button class="txt" data-open="' + it.id + '" style="background:none;text-align:left">' +
+      '<div class="tagrow">' + markFor(it) + tagsFor(it) + "</div>" +
+      '<div class="nm">' + esc(it.name) + "</div>" +
+      '<div class="pr">' + money(it.price) + "</div>" +
+      '<div class="ds">' + esc(it.desc) + "</div></button>" +
+      '<div class="pic"><img loading="lazy" src="' + it.img + '" alt="' + esc(it.name) + '">' +
+      '<div class="act">' + act + "</div></div></div>";
+  }
+
+  /* ---------------- dish sheet ---------------- */
+  function openSheet(id) {
+    var it = itemById(id);
+    if (!it) return;
+    var q = S.cart[id] || 0;
+    $("#sheetBody").innerHTML =
+      '<img class="big" src="' + it.img + '" alt="' + esc(it.name) + '">' +
+      '<div class="body"><div class="tagrow">' + markFor(it) + tagsFor(it) + "</div>" +
+      "<h2>" + esc(it.name) + "</h2>" +
+      '<p class="muted" style="margin:0;font-size:14px">' + esc(it.desc) + "</p>" +
+      '<div class="kv"><div>Price<b>' + money(it.price) + "</b></div>" +
+      "<div>Kitchen time<b>~" + it.prep + " min</b></div>" +
+      "<div>Served<b>" + (it.veg ? "Vegetarian" : "Contains meat") + "</b></div></div>" +
+      (it.available ? "" : '<div class="note"><b>Not available</b><p>The counter has marked this finished for today.</p></div>') +
+      "</div>" +
+      '<div class="sheetfoot">' +
+      (it.available
+        ? '<div class="qtybox"><button data-sdec="' + id + '">−</button><span id="sq">' +
+          (q || 1) + '</span><button data-sinc="' + id + '">+</button></div>' +
+          '<button class="btn primary" style="flex:1" data-sadd="' + id + '">Add to order</button>'
+        : '<button class="btn ghost block" data-close="1">Close</button>') +
+      "</div>";
+    $("#sheet").classList.add("on");
+    $("#scrim").classList.add("on");
+  }
+  function closeSheet() {
+    $("#sheet").classList.remove("on");
+    $("#scrim").classList.remove("on");
+  }
+
+  /* ---------------- 3. cart ---------------- */
+  function renderCart() {
+    var r = rest();
+    $("#cartTable").innerHTML = "Table <b>" + pad(S.table) + "</b>";
+    var lines = cartLines();
+    if (!lines.length) {
+      $("#cartBody").innerHTML =
+        '<div class="empty">Your order is empty.<br><br>' +
+        '<button class="btn primary" data-nav="menu">Open the menu</button></div>';
+      return;
+    }
+    var sub = cartSub(), tax = taxOn(sub), total = sub + tax;
+    var html = '<div class="card"><div class="hd">' + lines.length + " dishes</div>" +
+      lines.map(function (l) {
+        return '<div class="cline">' + markFor(l) +
+          '<div class="nm">' + esc(l.name) + "<small>" + money(l.price) + " each</small></div>" +
+          '<div class="st"><div class="stepper"><button data-dec="' + l.id + '">−</button><span>' +
+          l.qty + '</span><button data-inc="' + l.id + '">+</button></div></div>' +
+          '<div class="amt">' + money(l.price * l.qty) + "</div></div>";
+      }).join("") +
+      '<div style="padding:12px 15px"><button class="btn ghost block" data-nav="menu">Add more items</button></div></div>';
+
+    html += '<div class="card"><div class="hd">Note for the kitchen</div>' +
+      '<div style="padding:13px 15px"><label class="field" style="margin:0">' +
+      '<span>Anything they should know? <i class="opt">optional</i></span>' +
+      '<textarea id="inNote" rows="2" placeholder="Less spicy, no onion, one plate extra…">' +
+      esc(S.note) + "</textarea></label></div></div>";
+
+    html += '<div class="card"><div class="hd">Bill</div><div class="bill">' +
+      '<div class="bline"><span>Item total</span><span>' + money(sub) + "</span></div>" +
+      '<div class="bline"><span>' + esc(r.taxLabel) + "</span><span>" + money(tax) + "</span></div>" +
+      '<div class="bline total"><span>To pay</span><span>' + money(total) + "</span></div></div>" +
+      '<div class="payopts">' +
+      payOpt("counter", "Pay at the counter", "Order now, settle the bill when you leave.") +
+      (r.onlinePayment ? payOpt("online", "Pay now by UPI", "Demo only in this build. No money moves.") : "") +
+      "</div></div>";
+
+    html += '<div style="height:84px"></div>' +
+      '<div class="stickyfoot"><button class="btn primary block" id="placeBtn">' +
+      "Send order to the kitchen · " + money(total) + "</button></div>";
+    $("#cartBody").innerHTML = html;
+  }
+  function payOpt(id, title, sub) {
+    return '<button class="payopt" data-pay="' + id + '" aria-pressed="' + (S.pay === id) + '">' +
+      '<span class="rad"></span><span><b>' + title + "</b><small>" + sub + "</small></span></button>";
+  }
+
+  function placeOrder() {
+    var lines = cartLines();
+    if (!lines.length) return;
+    var sub = cartSub(), tax = taxOn(sub);
+    var o = {
+      id: "ORD" + String(S.orders.length + 1).padStart(3, "0"),
+      rid: S.rid, table: S.table,
+      name: S.guest.name || "", phone: S.guest.phone || "",
+      lines: lines.map(function (l) { return { name: l.name, qty: l.qty, price: l.price, veg: l.veg }; }),
+      note: S.note || "", sub: sub, tax: tax, total: sub + tax,
+      pay: S.pay, status: "placed", placedAt: Date.now(), eta: null, msg: ""
+    };
+    S.orders.push(o);
+    S.activeOrder = o.id;
+    S.cart = {}; S.note = "";
+    save();
+    go("order");
+  }
+
+  /* ---------------- 4. order status ---------------- */
+  var FLOW = ["placed", "accepted", "preparing", "served"];
+  function renderOrder() {
+    var o = S.orders.filter(function (x) { return x.id === S.activeOrder; })[0];
+    if (!o) {
+      $("#orderBody").innerHTML = '<div class="empty">No order yet.<br><br>' +
+        '<button class="btn primary" data-nav="menu">Open the menu</button></div>';
+      return;
+    }
+    var idx = FLOW.indexOf(o.status);
+    var cancelled = o.status === "cancelled";
+    var steps = [
+      ["Order sent", "Table " + pad(o.table) + " · " + fmtTime(o.placedAt)],
+      ["Confirmed by the counter", o.eta ? "Ready in about " + o.eta + " minutes" : "Waiting for the counter"],
+      ["In the kitchen", "Your dishes are being cooked"],
+      ["Served at your table", "Enjoy"]
+    ];
+    var html =
+      '<div class="ohero"><div class="tick">' + (cancelled ? "✕" : "✓") + "</div>" +
+      "<h2>" + (cancelled ? "Order cancelled" : idx >= 3 ? "Served" : idx >= 1 ? "Confirmed" : "Sent to the kitchen") + "</h2>" +
+      '<p class="muted" style="margin:0;font-size:13.5px">' + esc(o.id) + " · Table " + pad(o.table) +
+      (o.name ? " · " + esc(o.name) : "") + "</p></div>";
+
+    if (o.msg) html += '<div class="note"><b>From the counter</b><p>' + esc(o.msg) + "</p></div>";
+    if (!cancelled) {
+      html += '<div class="track">' + steps.map(function (s, i) {
+        var cls = i < idx ? "done" : i === idx ? "now" : "todo";
+        return '<div class="tstep ' + cls + '"><div class="bul"><i></i><u></u></div>' +
+          '<div class="tx"><b>' + s[0] + "</b><small>" + esc(s[1]) + "</small></div></div>";
+      }).join("") + "</div>";
+    }
+
+    html += '<div class="card"><div class="hd">What you ordered</div>' +
+      o.lines.map(function (l) {
+        return '<div class="cline">' + markFor(l) + '<div class="nm">' + esc(l.name) + "</div>" +
+          '<div class="amt">' + l.qty + " × " + money(l.price) + "</div></div>";
+      }).join("") +
+      '<div class="bill"><div class="bline"><span>Item total</span><span>' + money(o.sub) + "</span></div>" +
+      '<div class="bline"><span>' + esc(rest().taxLabel) + "</span><span>" + money(o.tax) + "</span></div>" +
+      '<div class="bline total"><span>Total</span><span>' + money(o.total) + "</span></div>" +
+      '<div class="bline"><span>Payment</span><span>' +
+      (o.pay === "online" ? "Paid by UPI (demo)" : "At the counter") + "</span></div></div></div>";
+
+    if (o.note) html += '<div class="card"><div class="hd">Your note</div><div class="bill">' +
+      '<p style="margin:4px 0;font-size:14px">' + esc(o.note) + "</p></div></div>";
+
+    html += '<div style="padding:4px 16px 30px"><button class="btn ghost block" data-nav="menu">Order something more</button></div>';
+    $("#orderBody").innerHTML = html;
+  }
+  function fmtTime(ts) {
+    var d = new Date(ts);
+    return d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+  }
+  function ago(ts) {
+    var m = Math.round((Date.now() - ts) / 60000);
+    return m < 1 ? "just now" : m + " min ago";
+  }
+
+  /* ---------------- 5. owner panel ---------------- */
+  function renderAdmin() {
+    var r = rest();
+    $("#adName").textContent = r.name + " · counter";
+    $$("#adTabs button").forEach(function (b) {
+      b.setAttribute("aria-selected", String(b.dataset.tab === S.adTab));
+    });
+    if (S.adTab === "orders") return renderAdOrders();
+    if (S.adTab === "menu") return renderAdMenu();
+    if (S.adTab === "qr") return renderAdQR();
+    renderAdSetup();
+  }
+
+  function renderAdOrders() {
+    var list = myOrders().slice().reverse();
+    if (!list.length) {
+      $("#adminBody").innerHTML = '<div class="empty">No orders yet.<br>' +
+        "Switch to the guest view, send one, and it lands here.</div>";
+      return;
+    }
+    $("#adminBody").innerHTML = list.map(function (o) {
+      var acts = "";
+      if (o.status === "placed") {
+        var picks = [10, 15, 20, 30];
+        var cur = S.etaPick[o.id] || suggestEta(o);
+        acts = '<div class="etarow">' + picks.map(function (p) {
+          return '<button class="etabtn" data-eta="' + o.id + ":" + p + '" aria-pressed="' +
+            (cur === p) + '">' + p + " min</button>";
+        }).join("") + "</div>" +
+          '<div style="padding:0 15px 12px"><input id="msg-' + o.id + '" type="text" data-msg="' + o.id +
+          '" value="' + esc(S.etaMsg[o.id] || "") + '" ' +
+          'placeholder="Message for the table (optional)" style="width:100%;background:var(--surface-2);' +
+          'border:1px solid var(--line);border-radius:12px;padding:11px 13px;color:var(--ink)"></div>' +
+          '<div class="okfoot"><span class="tot">' + money(o.total) + "</span>" +
+          '<button class="btn ghost" data-reject="' + o.id + '">Reject</button>' +
+          '<button class="btn primary" data-accept="' + o.id + '">Accept · ' + cur + " min</button></div>";
+      } else if (o.status === "accepted") {
+        acts = '<div class="okfoot"><span class="tot">' + money(o.total) + "</span>" +
+          '<button class="btn primary" data-step="' + o.id + ':preparing">Start cooking</button></div>';
+      } else if (o.status === "preparing") {
+        acts = '<div class="okfoot"><span class="tot">' + money(o.total) + "</span>" +
+          '<button class="btn primary" data-step="' + o.id + ':served">Mark served</button></div>';
+      } else {
+        acts = '<div class="okfoot"><span class="tot">' + money(o.total) + "</span>" +
+          '<span class="faint" style="font-size:12px">' +
+          (o.pay === "online" ? "Paid by UPI (demo)" : "Collect at the counter") + "</span></div>";
+      }
+      return '<div class="okcard' + (o.status === "placed" ? " new" : "") + '">' +
+        '<div class="okhead"><div class="tbadge"><small>TABLE</small><b>' + pad(o.table) + "</b></div>" +
+        '<div class="who"><b>' + esc(o.name || "Guest") + "</b><small>" +
+        (o.phone ? esc(o.phone) + " · " : "") + o.id + " · " + ago(o.placedAt) + "</small></div>" +
+        '<span class="pill ' + o.status + '">' + o.status + "</span></div>" +
+        '<div class="oklines">' + o.lines.map(function (l) {
+          return '<div class="okline"><span class="q">' + l.qty + "×</span>" +
+            '<span class="n">' + markFor(l) + " " + esc(l.name) + "</span>" +
+            '<span class="a">' + money(l.qty * l.price) + "</span></div>";
+        }).join("") + "</div>" +
+        (o.note ? '<div class="oknote"><b>Note:</b> ' + esc(o.note) + "</div>" : "") +
+        (o.eta ? '<div class="oknote">Told the table: ready in ' + o.eta + " minutes" +
+          (o.msg ? " · “" + esc(o.msg) + "”" : "") + "</div>" : "") +
+        acts + "</div>";
+    }).join("") + '<div style="height:24px"></div>';
+  }
+  function suggestEta(o) {
+    var mx = 0;
+    o.lines.forEach(function (l) {
+      var it = itemById(slugOf(l.name));
+      var p = it ? it.prep : 15;
+      if (p > mx) mx = p;
+    });
+    return mx <= 10 ? 10 : mx <= 15 ? 15 : mx <= 18 ? 20 : 30;
+  }
+  function slugOf(name) {
+    var found = items().filter(function (i) { return i.name === name; })[0];
+    return found ? found.id : "";
+  }
+
+  function renderAdMenu() {
+    var r = rest();
+    var html = '<div class="hint">Change a price or mark a dish finished. The guest menu updates ' +
+      "at once &mdash; no app update, no reprint.</div>";
+    r.categories.forEach(function (c) {
+      var list = items().filter(function (i) { return i.cat === c.id; });
+      html += '<div class="card"><div class="hd">' + esc(c.name) + "</div>" +
+        list.map(function (it) {
+          return '<div class="mrow"><img loading="lazy" src="' + it.img + '" alt="">' +
+            '<div class="n">' + esc(it.name) + "<small>" + (it.veg ? "Veg" : "Non-veg") +
+            " · ~" + it.prep + " min</small></div>" +
+            '<input type="number" value="' + it.price + '" data-price="' + it.id + '" aria-label="Price">' +
+            '<button class="sw" data-avail="' + it.id + '" aria-pressed="' + (it.available !== false) +
+            '" aria-label="Available"></button></div>';
+        }).join("") + "</div>";
+    });
+    $("#adminBody").innerHTML = html + '<div style="height:24px"></div>';
+  }
+
+  function renderAdQR() {
+    var r = rest();
+    var base = location.origin + location.pathname;
+    var html = '<div class="hint">Print one card per table. The QR carries the table number, so ' +
+      "every order arrives tagged. Table 03&rsquo;s code always means table 03.</div>" +
+      '<div class="qrgrid">';
+    for (var t = 1; t <= r.tableCount; t++) {
+      var url = base + "?r=" + r.id + "&t=" + t;
+      var img = "";
+      try {
+        var qr = qrcode(0, "M");
+        qr.addData(url);
+        qr.make();
+        img = qr.createImgTag(4, 0);
+      } catch (e) { img = '<div style="padding:30px;color:#999;font-size:11px">QR</div>'; }
+      html += '<div class="qrcard"><div class="ttl">' + esc(r.name) + "</div>" +
+        '<div class="sb">Scan to order</div>' + img +
+        '<div class="tb">TABLE ' + pad(t) + "</div></div>";
+    }
+    html += "</div>" +
+      '<div class="urlline">Each code opens<br><b>' + esc(base) + "?r=" + esc(r.id) + "&amp;t=3</b></div>" +
+      '<div style="padding:0 16px 30px"><button class="btn ghost block" data-tables="1">' +
+      "Change how many tables</button></div>";
+    $("#adminBody").innerHTML = html;
+  }
+
+  function renderAdSetup() {
+    var r = rest();
+    $("#adminBody").innerHTML =
+      '<div class="card"><div class="hd">This restaurant</div>' +
+      srow("Name", r.legalName) + srow("Address", r.address) + srow("Phone", r.phone) +
+      srow("Open", r.openHours) +
+      '<div class="srow"><div class="n">Tax on the bill<small>Shown to the guest at checkout</small></div>' +
+      '<input type="number" value="' + r.taxPercent + '" data-set="taxPercent" aria-label="Tax percent"></div>' +
+      '<div class="srow"><div class="n">Tables<small>One QR per table</small></div>' +
+      '<input type="number" value="' + r.tableCount + '" data-set="tableCount" aria-label="Tables"></div>' +
+      '<div class="srow"><div class="n">Online payment<small>Let guests pay by UPI before confirming</small></div>' +
+      '<button class="sw" data-set-toggle="onlinePayment" aria-pressed="' + !!r.onlinePayment + '"></button></div>' +
+      "</div>" +
+      '<div class="card"><div class="hd">Other restaurants on this account</div>' +
+      RESTAURANTS.map(function (x) {
+        return '<div class="srow"><div class="n">' + esc(x.legalName) + "<small>" +
+          x.items.length + " dishes · " + x.tableCount + " tables</small></div>" +
+          (x.id === S.rid ? '<span class="pill served">Open</span>'
+            : '<button class="btn ghost" style="padding:8px 12px;font-size:12.5px" data-switch="' +
+              x.id + '">Switch</button>') + "</div>";
+      }).join("") + "</div>" +
+      '<div class="card"><div class="hd">Demo</div>' +
+      '<div style="padding:13px 15px"><button class="btn ghost block" data-reset="1">' +
+      "Clear all demo orders and edits</button></div></div>" +
+      '<div class="foot">Photographs in this demo are stock images used as placeholders.<br>' +
+      "Your own dish photos replace them before launch.</div>";
+  }
+  function srow(k, v) {
+    return '<div class="srow"><div class="n">' + esc(k) + '</div><div class="faint" ' +
+      'style="font-size:12.5px;text-align:right;max-width:58%">' + esc(v) + "</div></div>";
+  }
+
+  /* ---------------- events ---------------- */
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest("[data-open],[data-add],[data-inc],[data-dec],[data-sinc],[data-sdec]," +
+      "[data-sadd],[data-close],[data-nav],[data-jump],[data-diet],[data-cuisine],[data-pay]," +
+      "[data-accept],[data-reject],[data-step],[data-eta],[data-avail],[data-switch],[data-reset]," +
+      "[data-tables]");
+    if (!t) return;
+    var d = t.dataset;
+
+    if (d.open) { openSheet(d.open); return; }
+    if (d.close) { closeSheet(); return; }
+    if (d.add) { S.cart[d.add] = 1; save(); toast("Added"); rerenderLight(); return; }
+    if (d.inc) { S.cart[d.inc] = (S.cart[d.inc] || 0) + 1; save(); rerenderLight(); return; }
+    if (d.dec) {
+      S.cart[d.dec] = (S.cart[d.dec] || 0) - 1;
+      if (S.cart[d.dec] <= 0) delete S.cart[d.dec];
+      save(); rerenderLight(); return;
+    }
+    if (d.sinc || d.sdec) {
+      var sq = $("#sq");
+      var n = Number(sq.textContent) + (d.sinc ? 1 : -1);
+      sq.textContent = Math.max(1, n);
+      return;
+    }
+    if (d.sadd) {
+      S.cart[d.sadd] = Number($("#sq").textContent) || 1;
+      save(); closeSheet(); toast("Added to your order"); render(); return;
+    }
+    if (d.nav) { go(d.nav); return; }
+    if (d.jump) {
+      var el = document.getElementById(d.jump);
+      if (el) window.scrollTo({ top: el.offsetTop - 150, behavior: "smooth" });
+      return;
+    }
+    if (d.diet) { S.diet = d.diet; renderMenu(); return; }
+    if (d.cuisine) { S.cuisine = d.cuisine; renderMenu(); return; }
+    if (d.pay) { S.pay = d.pay; save(); renderCart(); return; }
+
+    if (d.eta) {
+      var p = d.eta.split(":");
+      S.etaPick[p[0]] = Number(p[1]);
+      renderAdOrders(); return;
+    }
+    if (d.accept) {
+      var o = S.orders.filter(function (x) { return x.id === d.accept; })[0];
+      if (o) {
+        o.status = "accepted";
+        o.eta = S.etaPick[o.id] || suggestEta(o);
+        var mi = $("#msg-" + o.id);
+        o.msg = (mi ? mi.value : (S.etaMsg[o.id] || "")).trim();
+        delete S.etaMsg[o.id];
+        save(); toast("Table " + pad(o.table) + " told: " + o.eta + " min");
+        renderAdOrders();
+      }
+      return;
+    }
+    if (d.reject) {
+      var o2 = S.orders.filter(function (x) { return x.id === d.reject; })[0];
+      if (o2) { o2.status = "cancelled"; o2.msg = "Sorry, we cannot make this right now."; save(); renderAdOrders(); }
+      return;
+    }
+    if (d.step) {
+      var q = d.step.split(":");
+      var o3 = S.orders.filter(function (x) { return x.id === q[0]; })[0];
+      if (o3) { o3.status = q[1]; save(); renderAdOrders(); }
+      return;
+    }
+    if (d.avail) {
+      var key = S.rid + "/" + d.avail;
+      var cur = itemById(d.avail);
+      S.overrides[key] = Object.assign({}, S.overrides[key], { available: !(cur.available !== false) });
+      save(); renderAdMenu(); return;
+    }
+    if (d.switch) {
+      S.rid = d.switch; S.cart = {}; S.table = 1; S.activeOrder = null;
+      save(); fillDemoBar(); render(); return;
+    }
+    if (d.tables) { S.adTab = "setup"; renderAdmin(); return; }
+    if (d.reset) {
+      S.orders = []; S.overrides = {}; S.settings = {}; S.cart = {}; S.activeOrder = null;
+      save(); toast("Demo reset"); render(); return;
+    }
+  });
+
+  function rerenderLight() {
+    if (view() === "menu") { renderMenu(); renderCartBar("menu"); }
+    else if (view() === "cart") { renderCart(); }
+  }
+
+  document.addEventListener("change", function (e) {
+    var t = e.target;
+    if (t.dataset.price) {
+      var key = S.rid + "/" + t.dataset.price;
+      S.overrides[key] = Object.assign({}, S.overrides[key], { price: Math.max(0, Number(t.value) || 0) });
+      save(); toast("Price updated");
+      return;
+    }
+    if (t.dataset.set) {
+      var r = rest();
+      S.settings[r.id] = Object.assign({}, S.settings[r.id]);
+      S.settings[r.id][t.dataset.set] = Math.max(1, Number(t.value) || 1);
+      save(); fillDemoBar(); toast("Saved");
+      return;
+    }
+    if (t.id === "inNote") { S.note = t.value; save(); }
+  });
+  document.addEventListener("input", function (e) {
+    if (e.target.dataset && e.target.dataset.msg) S.etaMsg[e.target.dataset.msg] = e.target.value;
+    if (e.target.id === "inNote") S.note = e.target.value;
+  });
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest("[data-set-toggle]");
+    if (!t) return;
+    var r = rest();
+    S.settings[r.id] = Object.assign({}, S.settings[r.id]);
+    S.settings[r.id][t.dataset.setToggle] = !r[t.dataset.setToggle];
+    save(); renderAdSetup();
+  });
+
+  $("#scrim").addEventListener("click", closeSheet);
+  $("#goMenu").addEventListener("click", function () {
+    S.guest.name = $("#inName").value.trim();
+    S.guest.phone = $("#inPhone").value.trim();
+    save(); go("menu");
+  });
+  $("#skipMenu").addEventListener("click", function () { go("menu"); });
+  $("#cartBack").addEventListener("click", function () { go("menu"); });
+  $("#cbGo").addEventListener("click", function () { go("cart"); });
+  $("#btnSearch").addEventListener("click", function () {
+    var w = $("#searchWrap");
+    w.hidden = !w.hidden;
+    if (!w.hidden) $("#inSearch").focus();
+    else { S.q = ""; $("#inSearch").value = ""; renderMenu(); }
+  });
+  $("#inSearch").addEventListener("input", function () { S.q = this.value.trim(); renderMenu(); });
+  document.addEventListener("click", function (e) {
+    if (e.target.id === "placeBtn") placeOrder();
+  });
+  $$("#adTabs button").forEach(function (b) {
+    b.addEventListener("click", function () { S.adTab = b.dataset.tab; renderAdmin(); });
+  });
+  $("#demoGuest").addEventListener("click", function () { go(S.activeOrder ? "order" : "menu"); });
+  $("#demoAdmin").addEventListener("click", function () { S.adTab = "orders"; go("admin"); });
+  $("#demoRest").addEventListener("change", function () {
+    S.rid = this.value; S.cart = {}; S.table = 1; S.activeOrder = null;
+    save(); fillDemoBar(); go("start");
+  });
+  $("#demoTable").addEventListener("change", function () {
+    S.table = Number(this.value); save(); render();
+  });
+  window.addEventListener("hashchange", render);
+  window.addEventListener("storage", function (e) {
+    if (e.key === LS) { load(); render(); }
+  });
+
+  /* ---------------- boot ---------------- */
+  function fillDemoBar() {
+    $("#demoRest").innerHTML = RESTAURANTS.map(function (r) {
+      return '<option value="' + r.id + '"' + (r.id === S.rid ? " selected" : "") + ">" +
+        esc(r.name) + "</option>";
+    }).join("");
+    var n = rest().tableCount, html = "";
+    for (var i = 1; i <= n; i++) {
+      html += '<option value="' + i + '"' + (i === S.table ? " selected" : "") + ">Table " + pad(i) + "</option>";
+    }
+    if (S.table > n) S.table = 1;
+    $("#demoTable").innerHTML = html;
+  }
+
+  load();
+  try {
+    var qs = new URLSearchParams(location.search);
+    if (qs.get("r") && RESTAURANTS.some(function (r) { return r.id === qs.get("r"); })) S.rid = qs.get("r");
+    if (qs.get("t")) S.table = Math.max(1, Number(qs.get("t")) || 1);
+  } catch (e) { /* no query string here */ }
+  fillDemoBar();
+  render();
+})();
