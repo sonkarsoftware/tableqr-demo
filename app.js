@@ -625,7 +625,7 @@
     }
     if (d.switch) {
       S.rid = d.switch; S.cart = {}; S.table = 1; S.activeOrder = null;
-      save(); fillDemoBar(); render(); return;
+      save(); clampTable(); render(); return;
     }
     if (d.tables) { S.adTab = "setup"; renderAdmin(); return; }
     if (d.reset) {
@@ -651,7 +651,7 @@
       var r = rest();
       S.settings[r.id] = Object.assign({}, S.settings[r.id]);
       S.settings[r.id][t.dataset.set] = Math.max(1, Number(t.value) || 1);
-      save(); fillDemoBar(); toast("Saved");
+      save(); clampTable(); toast("Saved");
       return;
     }
     if (t.id === "inNote") { S.note = t.value; save(); }
@@ -693,30 +693,19 @@
   });
   $("#demoGuest").addEventListener("click", function () { go(S.activeOrder ? "order" : "menu"); });
   $("#demoAdmin").addEventListener("click", function () { S.adTab = "orders"; go("admin"); });
-  $("#demoRest").addEventListener("change", function () {
-    S.rid = this.value; S.cart = {}; S.table = 1; S.activeOrder = null;
-    save(); fillDemoBar(); go("start");
-  });
-  $("#demoTable").addEventListener("change", function () {
-    S.table = Number(this.value); save(); render();
-  });
   window.addEventListener("hashchange", render);
   window.addEventListener("storage", function (e) {
     if (e.key === LS) { load(); render(); }
   });
 
-  /* ---------------- boot ---------------- */
-  function fillDemoBar() {
-    $("#demoRest").innerHTML = RESTAURANTS.map(function (r) {
-      return '<option value="' + r.id + '"' + (r.id === S.rid ? " selected" : "") + ">" +
-        esc(r.name) + "</option>";
-    }).join("");
-    var n = rest().tableCount, html = "";
-    for (var i = 1; i <= n; i++) {
-      html += '<option value="' + i + '"' + (i === S.table ? " selected" : "") + ">Table " + pad(i) + "</option>";
-    }
-    if (S.table > n) S.table = 1;
-    $("#demoTable").innerHTML = html;
+  /* ---------------- boot ----------------
+     The restaurant and the table come from the QR code only (?r= and ?t=).
+     A guest has nothing to pick: one deployment serves one restaurant. */
+  function clampTable() {
+    var n = rest().tableCount;
+    if (!(S.table >= 1) || S.table > n) S.table = 1;
+    var w = $("#demoWhere");
+    if (w) w.textContent = rest().name + " · Table " + pad(S.table);
   }
 
   load();
@@ -725,6 +714,6 @@
     if (qs.get("r") && RESTAURANTS.some(function (r) { return r.id === qs.get("r"); })) S.rid = qs.get("r");
     if (qs.get("t")) S.table = Math.max(1, Number(qs.get("t")) || 1);
   } catch (e) { /* no query string here */ }
-  fillDemoBar();
+  clampTable();
   render();
 })();
