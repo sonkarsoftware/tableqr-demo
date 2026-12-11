@@ -411,3 +411,41 @@ h1,h2,h3,h4{font-family:var(--font-display);margin:0;text-wrap:balance;letter-sp
   padding:10px 18px;font-size:13px;font-weight:600;box-shadow:var(--shadow);
   opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.on{opacity:1}
+
+/* ---------- dish photos: swipe strip in the sheet, full screen on tap ---------- */
+.gal{position:relative}
+.gal .track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;
+  scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.gal .track::-webkit-scrollbar{display:none}
+.gal .slide{flex:0 0 100%;scroll-snap-align:center;position:relative;cursor:zoom-in}
+.gal .slide img,.gal .slide video{display:block;width:100%;height:210px;object-fit:cover}
+.gal .play{position:absolute;left:12px;bottom:12px;display:flex;align-items:center;gap:5px;
+  background:rgba(0,0,0,.55);color:#fff;font-size:10.5px;font-weight:700;letter-spacing:.06em;
+  text-transform:uppercase;padding:4px 9px;border-radius:999px;pointer-events:none}
+.gal .dots{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:6px}
+.gal .dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.45);
+  transition:background .15s,width .15s}
+.gal .dots i.on{background:#fff;width:16px;border-radius:99px}
+.gal .zoomhint{position:absolute;right:12px;bottom:12px;display:flex;align-items:center;gap:5px;
+  background:rgba(0,0,0,.55);color:#fff;font-size:10.5px;font-weight:700;letter-spacing:.06em;
+  text-transform:uppercase;padding:4px 9px;border-radius:999px;pointer-events:none}
+
+.lightbox{position:fixed;inset:0;z-index:90;background:#000;display:flex;align-items:center}
+.lightbox[hidden]{display:none}
+.lbtrack{display:flex;width:100%;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;
+  scrollbar-width:none;align-items:center}
+.lbtrack::-webkit-scrollbar{display:none}
+.lbslide{position:relative;flex:0 0 100%;height:100%;scroll-snap-align:center;
+  display:flex;align-items:center;justify-content:center;padding:0 2px}
+.lbslide .play{display:none}
+.lbslide img,.lbslide video{max-width:100%;max-height:100%;object-fit:contain}
+.lbx{position:absolute;top:14px;right:14px;z-index:2;width:40px;height:40px;border-radius:50%;
+  background:rgba(255,255,255,.14);color:#fff;font-size:17px;line-height:1}
+.lbcount{position:absolute;top:22px;left:0;right:0;z-index:1;text-align:center;color:#fff;
+  font-size:12.5px;font-weight:700;letter-spacing:.06em;opacity:.75}
+.lbnav{position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:42px;height:42px;
+  border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font-size:26px;line-height:1;
+  padding-bottom:3px}
+.lbnav.p{left:10px}
+.lbnav.n{right:10px}
+.lbnav[disabled]{opacity:.25}

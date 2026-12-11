@@ -261,12 +261,106 @@
   }
 
   /* ---------------- dish sheet ---------------- */
+  /* ---------------- dish photos ----------------
+     One strip of slides per dish: photos and short muted clips. Swipe it in the
+     sheet, or tap a slide to see it full screen and swipe there. Everything is
+     driven by it.media, so a dish with one picture behaves exactly as before. */
+  var LB = { media: [], name: "" };
+
+  function slideHTML(m, name, cls) {
+    var inner = m.video
+      ? '<video muted loop playsinline preload="metadata" src="' + m.src + '"></video>' +
+        '<span class="play">&#9654; Clip</span>'
+      : '<img loading="lazy" src="' + m.src + '" alt="' + esc(name) + '">';
+    return '<div class="' + cls + '">' + inner + "</div>";
+  }
+
+  // keep the dots and the counter in step with the strip, and only let the
+  // clip that is actually on screen play
+  function watchStrip(track, onIndex) {
+    var last = -1;
+    function sync() {
+      var w = track.clientWidth || 1;
+      var i = Math.round(track.scrollLeft / w);
+      if (i === last) return;
+      last = i;
+      Array.prototype.forEach.call(track.children, function (slide, n) {
+        var v = slide.querySelector("video");
+        if (!v) return;
+        if (n === i) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+        else { v.pause(); v.currentTime = 0; }
+      });
+      onIndex(i);
+    }
+    track.addEventListener("scroll", function () {
+      clearTimeout(track._t);
+      track._t = setTimeout(sync, 60);
+    });
+    sync();
+  }
+
+  function galleryHTML(it) {
+    var slides = it.media.map(function (m) { return slideHTML(m, it.name, "slide"); }).join("");
+    var dots = it.media.length > 1
+      ? '<div class="dots" id="galDots">' + it.media.map(function (m, i) {
+          return '<i class="' + (i ? "" : "on") + '"></i>';
+        }).join("") + "</div>"
+      : "";
+    return '<div class="gal"><div class="track" id="galTrack" data-zoom="1">' + slides +
+      "</div>" + dots + '<span class="zoomhint">Tap to enlarge</span></div>';
+  }
+
+  function wireGallery(it) {
+    var track = $("#galTrack"), dots = $("#galDots");
+    if (!track) return;
+    watchStrip(track, function (i) {
+      if (!dots) return;
+      Array.prototype.forEach.call(dots.children, function (d, n) {
+        d.classList.toggle("on", n === i);
+      });
+    });
+    track.addEventListener("click", function () {
+      openLightbox(it, Math.round(track.scrollLeft / (track.clientWidth || 1)));
+    });
+  }
+
+  function openLightbox(it, idx) {
+    LB.media = it.media;
+    var box = $("#lightbox"), track = $("#lbTrack");
+    track.innerHTML = it.media.map(function (m) {
+      return slideHTML(m, it.name, "lbslide");
+    }).join("");
+    box.hidden = false;
+    track.scrollLeft = (idx || 0) * track.clientWidth;
+    watchStrip(track, function (i) {
+      $("#lbCount").textContent = it.media.length > 1
+        ? (i + 1) + " / " + it.media.length : "";
+      $("#lbPrev").disabled = i <= 0;
+      $("#lbNext").disabled = i >= it.media.length - 1;
+    });
+    $("#lbPrev").hidden = $("#lbNext").hidden = it.media.length < 2;
+  }
+
+  function closeLightbox() {
+    var box = $("#lightbox");
+    if (!box || box.hidden) return false;
+    Array.prototype.forEach.call(box.querySelectorAll("video"), function (v) { v.pause(); });
+    box.hidden = true;
+    $("#lbTrack").innerHTML = "";
+    return true;
+  }
+
+  function lbStep(d) {
+    var t = $("#lbTrack");
+    t.scrollBy({ left: d * t.clientWidth, behavior: "smooth" });
+  }
+
   function openSheet(id) {
     var it = itemById(id);
     if (!it) return;
     var q = S.cart[id] || 0;
     $("#sheetBody").innerHTML =
-      '<img class="big" src="' + it.img + '" alt="' + esc(it.name) + '">' +
+      galleryHTML(it) +
       '<div class="body"><div class="tagrow">' + markFor(it) + tagsFor(it) + "</div>" +
       "<h2>" + esc(it.name) + "</h2>" +
       '<p class="muted" style="margin:0;font-size:14px">' + esc(it.desc) + "</p>" +
@@ -284,6 +378,7 @@
       "</div>";
     $("#sheet").classList.add("on");
     $("#scrim").classList.add("on");
+    wireGallery(it);
   }
   function closeSheet() {
     $("#sheet").classList.remove("on");
@@ -657,6 +752,15 @@
     }
   });
 
+  function kitchenOpen(on) {
+    var w = $("#kselWrap"), m = $("#kitchenMenu");
+    if (!w || !m) return;
+    if (on === undefined) on = m.hidden;
+    m.hidden = !on;
+    w.setAttribute("data-open", String(on));
+    $("#kitchenBtn").setAttribute("aria-expanded", String(on));
+  }
+
   function rerenderLight() {
     if (view() === "menu") { renderMenu(); renderCartBar("menu"); }
     else if (view() === "cart") { renderCart(); }
@@ -707,12 +811,22 @@
     else { S.q = ""; $("#inSearch").value = ""; renderMenu(); }
   });
   $("#inSearch").addEventListener("input", function () { S.q = this.value.trim(); renderMenu(); });
+  $("#lbClose").addEventListener("click", closeLightbox);
+  $("#lbPrev").addEventListener("click", function () { lbStep(-1); });
+  $("#lbNext").addEventListener("click", function () { lbStep(1); });
+  $("#lbTrack").addEventListener("click", function (e) {
+    if (e.target === this) closeLightbox();
+  });
   $("#kitchenBtn").addEventListener("click", function (e) { e.stopPropagation(); kitchenOpen(); });
   document.addEventListener("click", function (e) {
     if (!e.target.closest("#kselWrap")) kitchenOpen(false);
   });
   document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape") { kitchenOpen(false); closeSheet(); }
+    if (e.key === "Escape") { kitchenOpen(false); if (!closeLightbox()) closeSheet(); return; }
+    if (!$("#lightbox").hidden) {
+      if (e.key === "ArrowLeft") lbStep(-1);
+      if (e.key === "ArrowRight") lbStep(1);
+    }
   });
   document.addEventListener("click", function (e) {
     if (e.target.id === "placeBtn") placeOrder();

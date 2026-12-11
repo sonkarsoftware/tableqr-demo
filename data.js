@@ -189,13 +189,42 @@ const BREW_ITEMS = {
   ],
 };
 
+/* Extra photos and short clips for a dish, on top of its main picture.
+   Give the file name as it sits in images/. A .mp4 or .webm plays muted on a
+   loop; anything else is shown as a photo. A dish left out of this list simply
+   has the one picture, so you only add a line here when you have more to show. */
+const EXTRA_MEDIA = {
+  "veg-momos": ["veg-momos-2.jpg", "veg-momos.mp4"],
+  "chicken-momos": ["chicken-momos-2.jpg", "chicken-momos-3.jpg"],
+  "chilli-potato": ["chilli-potato-2.jpg"],
+  "chilli-chicken": ["chilli-chicken-2.jpg", "chilli-chicken.mp4"],
+  "chicken-lollipop": ["chicken-lollipop-2.jpg", "chicken-lollipop-3.jpg"],
+  "chicken-fried-rice": ["chicken-fried-rice-2.jpg"],
+  "korean-chicken-wings": ["korean-chicken-wings-2.jpg", "korean-chicken-wings.mp4"],
+  "chicken-ramen": ["chicken-ramen-2.jpg"],
+  "cheese-margherita": ["cheese-margherita-2.jpg", "cheese-margherita-3.jpg",
+    "cheese-margherita.mp4"],
+  "classic-veg-burger": ["classic-veg-burger-2.jpg"],
+  "virgin-mojito": ["virgin-mojito-2.jpg", "virgin-mojito.mp4"],
+  "cold-coffee": ["cold-coffee-2.jpg"],
+  "masala-tea": ["masala-tea-2.jpg", "masala-tea-3.jpg", "masala-tea.mp4"],
+};
+
+function mediaFor(row) {
+  const list = [{ src: "images/" + row[4] + ".jpg", video: false }];
+  (EXTRA_MEDIA[row[0]] || []).forEach((f) => {
+    list.push({ src: "images/" + f, video: /\.(mp4|webm)$/i.test(f) });
+  });
+  return list;
+}
+
 function buildItems(catMap, categories) {
   const out = [];
   categories.forEach((cat) => {
     (catMap[cat.id] || []).forEach((row, i) => {
       out.push({
         id: row[0], name: row[1], veg: !!row[2], price: row[3],
-        img: "images/" + row[4] + ".jpg", desc: row[5],
+        img: "images/" + row[4] + ".jpg", media: mediaFor(row), desc: row[5],
         tags: row[6] ? row[6].split("") : [], prep: row[7],
         cat: cat.id, cuisine: cat.cuisine, available: true, order: i,
       });
