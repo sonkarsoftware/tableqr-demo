@@ -118,11 +118,52 @@ h1,h2,h3,h4{font-family:var(--font-display);margin:0;text-wrap:balance;letter-sp
 .chip{flex:none;padding:7px 13px;border-radius:999px;border:1px solid var(--line);
   background:var(--surface);font-size:13px;font-weight:600;color:var(--ink-dim);white-space:nowrap}
 .chip[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:transparent}
-.chip.veg[aria-pressed="true"]{background:var(--veg);color:#06240F}
-.chip.nonveg[aria-pressed="true"]{background:var(--nonveg);color:#2A0A07}
-.chip .mk{display:inline-block;width:9px;height:9px;border:1.5px solid currentColor;
-  border-radius:2px;margin-right:6px;vertical-align:-1px;position:relative}
-.chip .mk::after{content:"";position:absolute;inset:1.5px;border-radius:50%;background:currentColor}
+
+/* diet = a segmented switch (pick one), kitchen = a picker. Two different jobs,
+   so they no longer look like the category pills underneath. */
+.filters{display:flex;gap:8px;align-items:stretch;padding:0 14px 10px}
+.seg{display:flex;flex:none;gap:2px;padding:3px;border-radius:13px;
+  background:var(--surface-2);border:1px solid var(--line)}
+.seg button{width:54px;height:42px;display:flex;flex-direction:column;gap:3px;
+  align-items:center;justify-content:center;border-radius:10px;color:var(--ink-faint);
+  transition:background .14s,box-shadow .14s}
+.seg .lb{font-size:9px;font-weight:700;letter-spacing:.02em;line-height:1;white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--surface-3);color:var(--ink);
+  box-shadow:0 1px 3px rgba(0,0,0,.45)}
+.seg button.veg[aria-pressed="true"]{background:rgba(79,180,119,.18);color:var(--veg);
+  box-shadow:inset 0 0 0 1.5px currentColor}
+.seg button.non[aria-pressed="true"]{background:rgba(219,97,85,.18);color:var(--nonveg);
+  box-shadow:inset 0 0 0 1.5px currentColor}
+.seg .mark{width:15px;height:15px;border-width:1.5px;border-radius:3px}
+.seg .mark::after{width:7px;height:7px}
+.seg button[aria-pressed="false"] .mark{opacity:.45}
+.ksel{position:relative;flex:1;min-width:0}
+.ksel::after{content:"";position:absolute;right:12px;top:50%;width:5px;height:5px;
+  border-right:2px solid var(--ink-faint);border-bottom:2px solid var(--ink-faint);
+  transform:translateY(-75%) rotate(45deg);pointer-events:none;transition:transform .16s}
+.ksel[data-open="true"]::after{transform:translateY(-25%) rotate(225deg);
+  border-color:var(--accent)}
+.kbtn{width:100%;height:100%;display:flex;align-items:center;
+  background:var(--surface-2);border:1px solid var(--line);border-radius:13px;
+  padding:0 28px 0 12px;font-size:12.5px;font-weight:700;color:var(--ink-dim);text-align:left}
+.kbtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kbtn.picked{color:var(--accent);border-color:var(--accent)}
+.ksel[data-open="true"] .kbtn{border-color:var(--accent);background:var(--surface-3)}
+.kmenu{position:absolute;top:calc(100% + 7px);left:0;min-width:100%;z-index:46;
+  background:var(--surface-2);border:1px solid var(--line);border-radius:15px;padding:5px;
+  box-shadow:var(--shadow);animation:kdrop .14s ease-out}
+@keyframes kdrop{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.kmenu{animation:none}}
+.kmenu button{display:flex;width:100%;align-items:center;gap:9px;padding:10px 10px;
+  border-radius:10px;font-size:13.5px;font-weight:600;color:var(--ink-dim);text-align:left}
+.kmenu button + button{margin-top:1px}
+.kmenu button:hover{background:var(--surface-3)}
+.kmenu button[aria-selected="true"]{background:rgba(232,182,90,.12);color:var(--accent)}
+.kmenu .n{flex:1;min-width:0;white-space:nowrap}
+.kmenu .c{font-size:11.5px;color:var(--ink-faint)}
+.kmenu button[aria-selected="true"] .c{color:var(--accent-deep)}
+.kmenu .tk{width:13px;flex:none;opacity:0}
+.kmenu button[aria-selected="true"] .tk{opacity:1}
 
 /* ---------- rail ---------- */
 .sec{padding:18px 0 4px}

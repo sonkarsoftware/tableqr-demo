@@ -78,8 +78,15 @@
       <div class="searchwrap" id="searchWrap" hidden>
         <input id="inSearch" type="search" placeholder="Search for momos, pizza, cold coffee…">
       </div>
-      <div class="chips" id="dietChips"></div>
-      <div class="chips" id="cuisineChips"></div>
+      <div class="filters">
+        <div class="ksel" id="kselWrap">
+          <button class="kbtn" id="kitchenBtn" aria-haspopup="listbox" aria-expanded="false">
+            <span id="kitchenLabel">All kitchens</span>
+          </button>
+          <div class="kmenu" id="kitchenMenu" role="listbox" aria-label="Kitchen" hidden></div>
+        </div>
+        <div class="seg" id="dietSeg" role="group" aria-label="Veg or non-veg"></div>
+      </div>
     </div>
     <div class="catbar"><div class="chips" id="catChips"></div></div>
     <div id="menuBody"></div>

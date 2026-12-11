@@ -17,7 +17,7 @@
     rid: "gupshup", table: 5, guest: { name: "", phone: "" },
     cart: {}, orders: [], overrides: {}, settings: {},
     pay: "counter", note: "",
-    diet: "all", cuisine: "all", q: "",
+    fVeg: false, fNon: false, cuisine: "all", q: "",
     adTab: "orders", activeOrder: null, etaPick: {}, etaMsg: {}
   };
 
@@ -149,34 +149,51 @@
       (S.guest.name ? " · " + S.guest.name : "") + " · " + r.tagline;
     $("#menuFootName").textContent = r.legalName;
 
-    var diets = [["all", "Everything"], ["veg", "Veg"], ["nonveg", "Non-veg"]];
-    $("#dietChips").innerHTML = diets.map(function (d) {
-      var cls = "chip" + (d[0] === "veg" ? " veg" : d[0] === "nonveg" ? " nonveg" : "");
-      var mk = d[0] === "all" ? "" : '<span class="mk"></span>';
-      return '<button class="' + cls + '" data-diet="' + d[0] + '" aria-pressed="' +
-        (S.diet === d[0]) + '">' + mk + d[1] + "</button>";
-    }).join("");
-
-    var cuis = {};
-    r.categories.forEach(function (c) { cuis[c.cuisine] = true; });
-    var clist = [["all", "All kitchens"]].concat(Object.keys(cuis).map(function (k) {
-      return [k, CUISINES[k] || k];
-    }));
-    $("#cuisineChips").innerHTML = clist.map(function (c) {
-      return '<button class="chip" data-cuisine="' + c[0] + '" aria-pressed="' +
-        (S.cuisine === c[0]) + '">' + esc(c[1]) + "</button>";
+    // just the two marks: every Indian guest already reads them, and two equal
+    // squares balance the row far better than "Veg" next to "Non-veg"
+    // mark on top, small label under it; both buttons the same width either way
+    var diets = [["veg", "Veg only", '<span class="mark"></span>', S.fVeg, "veg", "Veg"],
+      ["nonveg", "Non-veg only", '<span class="mark n"></span>', S.fNon, "non", "Non-veg"]];
+    $("#dietSeg").innerHTML = diets.map(function (d) {
+      return '<button class="' + d[4] + '" data-diet="' + d[0] + '" aria-pressed="' + d[3] +
+        '" aria-label="' + d[1] + '" title="' + d[1] + '">' + d[2] +
+        '<span class="lb">' + d[5] + "</span></button>";
     }).join("");
 
     var all = items();
-    var shown = all.filter(function (it) {
-      if (S.diet === "veg" && !it.veg) return false;
-      if (S.diet === "nonveg" && it.veg) return false;
-      if (S.cuisine !== "all" && it.cuisine !== S.cuisine) return false;
+    var anyDiet = S.fVeg === S.fNon; // neither picked, or both picked: show everything
+    function passes(it) {
+      if (!anyDiet && S.fVeg && !it.veg) return false;
+      if (!anyDiet && S.fNon && it.veg) return false;
       if (S.q) {
         var q = S.q.toLowerCase();
         if ((it.name + " " + it.desc).toLowerCase().indexOf(q) < 0) return false;
       }
       return true;
+    }
+
+    // kitchen dropdown, with the count each one would actually give you
+    var cuis = {};
+    r.categories.forEach(function (c) { cuis[c.cuisine] = true; });
+    var clist = [["all", "All kitchens"]].concat(Object.keys(cuis).map(function (k) {
+      return [k, CUISINES[k] || k];
+    }));
+    var tick = '<svg class="tk" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+      'stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg>';
+    $("#kitchenMenu").innerHTML = clist.map(function (c) {
+      var n = all.filter(function (it) {
+        return passes(it) && (c[0] === "all" || it.cuisine === c[0]);
+      }).length;
+      return '<button role="option" data-kitchen="' + c[0] + '" aria-selected="' +
+        (S.cuisine === c[0]) + '">' + tick + '<span class="n">' + esc(c[1]) +
+        '</span><span class="c">' + n + "</span></button>";
+    }).join("");
+    var picked = clist.filter(function (c) { return c[0] === S.cuisine; })[0] || clist[0];
+    $("#kitchenLabel").textContent = picked[1];
+    $("#kitchenBtn").classList.toggle("picked", S.cuisine !== "all");
+
+    var shown = all.filter(function (it) {
+      return passes(it) && (S.cuisine === "all" || it.cuisine === S.cuisine);
     });
 
     var cats = r.categories.filter(function (c) {
@@ -189,12 +206,12 @@
     }).join("");
 
     var html = "";
-    var plain = !S.q && S.diet === "all" && S.cuisine === "all";
+    var plain = !S.q && anyDiet && S.cuisine === "all";
     if (plain) {
       var best = all.filter(function (i) { return i.tags.indexOf("b") >= 0 && i.available; }).slice(0, 10);
       if (best.length) {
         html += '<div class="sec"><div class="sechead"><h3>Most ordered</h3>' +
-          "<span>what this table usually gets</span></div><div class=\"rail\">" +
+          "<span>what people usually order</span></div><div class=\"rail\">" +
           best.map(railCard).join("") + "</div></div>";
       }
     }
@@ -554,7 +571,8 @@
   document.addEventListener("click", function (e) {
     var t = e.target.closest("[data-open],[data-add],[data-inc],[data-dec],[data-sinc],[data-sdec]," +
       "[data-sadd],[data-close],[data-nav],[data-jump],[data-diet],[data-cuisine],[data-pay]," +
-      "[data-accept],[data-reject],[data-step],[data-eta],[data-avail],[data-switch],[data-reset]," +
+      "[data-accept],[data-reject],[data-step],[data-eta],[data-avail],[data-switch],[data-reset],"+
+      "[data-kitchen]," +
       "[data-tables]");
     if (!t) return;
     var d = t.dataset;
@@ -584,9 +602,13 @@
       if (el) window.scrollTo({ top: el.offsetTop - 150, behavior: "smooth" });
       return;
     }
-    if (d.diet) { S.diet = d.diet; renderMenu(); return; }
+    if (d.diet) {
+      if (d.diet === "veg") S.fVeg = !S.fVeg; else S.fNon = !S.fNon;
+      renderMenu(); return;
+    }
     if (d.cuisine) { S.cuisine = d.cuisine; renderMenu(); return; }
     if (d.pay) { S.pay = d.pay; save(); renderCart(); return; }
+    if (d.kitchen) { S.cuisine = d.kitchen; kitchenOpen(false); renderMenu(); return; }
 
     if (d.eta) {
       var p = d.eta.split(":");
@@ -684,6 +706,13 @@
     else { S.q = ""; $("#inSearch").value = ""; renderMenu(); }
   });
   $("#inSearch").addEventListener("input", function () { S.q = this.value.trim(); renderMenu(); });
+  $("#kitchenBtn").addEventListener("click", function (e) { e.stopPropagation(); kitchenOpen(); });
+  document.addEventListener("click", function (e) {
+    if (!e.target.closest("#kselWrap")) kitchenOpen(false);
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") { kitchenOpen(false); closeSheet(); }
+  });
   document.addEventListener("click", function (e) {
     if (e.target.id === "placeBtn") placeOrder();
   });
