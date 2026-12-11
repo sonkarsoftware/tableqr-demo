@@ -675,7 +675,6 @@
     S.guest.phone = $("#inPhone").value.trim();
     save(); go("menu");
   });
-  $("#skipMenu").addEventListener("click", function () { go("menu"); });
   $("#cartBack").addEventListener("click", function () { go("menu"); });
   $("#cbGo").addEventListener("click", function () { go("cart"); });
   $("#btnSearch").addEventListener("click", function () {
