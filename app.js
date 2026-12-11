@@ -221,9 +221,10 @@
     cats.forEach(function (c) {
       var list = shown.filter(function (i) { return i.cat === c.id; })
         .sort(function (a, b) { return a.order - b.order; });
-      html += '<div class="catsec" id="cat-' + c.id + '"><div class="cathead"><h3>' +
-        esc(c.name) + '</h3><span>' + list.length + " dishes</span></div>" +
-        '<div class="items">' + list.map(itemRow).join("") + "</div></div>";
+      html += '<section class="catsec" id="cat-' + c.id + '"><div class="cathead"><h3>' +
+        esc(c.name) + '</h3><span class="cnt">' + list.length +
+        (list.length === 1 ? " dish" : " dishes") + "</span></div>" +
+        '<div class="items">' + list.map(itemRow).join("") + "</div></section>";
     });
     $("#menuBody").innerHTML = html;
   }
