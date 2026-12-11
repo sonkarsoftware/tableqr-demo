@@ -33,6 +33,29 @@ One row in `data.js`:
 
 `tags`: `b` bestseller, `c` chef's pick, `s` spicy, `n` new.
 
+## More pictures, or a short clip, for one dish
+
+Every dish shows one picture by default. To give it a swipeable strip, drop the
+extra files into `images/` and add one line to `EXTRA_MEDIA` near the top of
+`data.js`, keyed by the dish id:
+
+```js
+const EXTRA_MEDIA = {
+  "chilli-chicken": ["chilli-chicken-2.jpg", "chilli-chicken.mp4"],
+};
+```
+
+A `.mp4` or `.webm` plays muted, on a loop, and only while it is the slide on
+screen. Anything else is treated as a photo. Tapping any slide opens it full
+screen, where the guest can swipe through the rest.
+
+Keep photos at 560x420 and clips short - about three seconds, 560x420, no audio,
+well under 200 KB:
+
+```
+ffmpeg -i clip-from-phone.mp4 -t 3 -vf "scale=560:420:force_original_aspect_ratio=increase,crop=560:420" -c:v libx264 -crf 31 -an dish.mp4
+```
+
 ## Adding a restaurant
 
 Copy the `gupshup` object in `RESTAURANTS`, change name, address, accent colour, table

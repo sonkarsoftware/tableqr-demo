@@ -76,3 +76,38 @@ public use; several are CC BY-SA and need the credit kept.
 | veg-momos.jpg | [Steamed Momos - KOLKATA.jpg](https://commons.wikimedia.org/wiki/File:Steamed_Momos_-_KOLKATA.jpg) | TAPAS KUMAR HALDER | CC BY-SA 4.0 |
 | veg-sandwich.jpg | [Vegetable Sandwich 2.jpg](https://commons.wikimedia.org/wiki/File:Vegetable_Sandwich_2.jpg) | Ganesh Mohan T | CC BY-SA 4.0 |
 | white-pasta.jpg | [Chicken fettuccine alfredo.JPG](https://commons.wikimedia.org/wiki/File:Chicken_fettuccine_alfredo.JPG) | Dllu | CC BY-SA 4.0 |
+| `chilli-chicken-2.jpg` | Chilli Chicken with Mint Mojitos.jpg | Sannidhishetty | CC BY-SA 4.0 |
+| `virgin-mojito-2.jpg` | Mojito made with rum, lime, sugar, mint, club soda, served in a tall glass - Evan Swigart.jpg | Evan Swigart | CC BY 2.0 |
+| `cold-coffee-2.jpg` | Cold Coffee 2026.jpg | Sannidhishetty | CC BY-SA 4.0 |
+
+| `veg-momos-2.jpg` | Chili Oil Steamed Momos.jpg | Sannidhishetty | CC BY-SA 4.0 |
+| `chicken-momos-2.jpg` | Chicken Momo 1.jpg | Gaurav Dhwaj Khadka | CC BY-SA 4.0 |
+| `chicken-momos-3.jpg` | Chinese dumplings (Jiaozi) (2196005904).jpg | David Pursehouse from Kawasaki, Japan | CC BY 2.0 |
+| `chilli-potato-2.jpg` | Honey chilli potato 2.jpg | Gannu03 | CC BY-SA 4.0 |
+| `chicken-lollipop-2.jpg` | Chicken Lollipop.jpg | Ramesh NG | CC BY-SA 2.0 |
+| `chicken-lollipop-3.jpg` | Drums of Heaven.JPG | Sanjay Kar (Shaazsrk) | CC BY-SA 4.0 |
+| `chicken-fried-rice-2.jpg` | Fried rice with chicken (17234644521).jpg | Vee Satayamas from Bangkok, Thailand | CC BY 2.0 |
+| `korean-chicken-wings-2.jpg` | Korean fried chicken wings - 48112567596.jpg | T.Tseng | CC BY 2.0 |
+| `chicken-ramen-2.jpg` | Shoyu Ramen with Sushi and Tempura.jpg | Miscellaneous contributor | CC0 |
+| `cheese-margherita-2.jpg` | Margherita Originale.JPG | Mario56 | CC BY-SA 3.0 |
+| `cheese-margherita-3.jpg` | Pizza-napoletana.jpg | Fabryx98 | CC BY-SA 4.0 |
+| `classic-veg-burger-2.jpg` | Veggie burger on plate (Unsplash).jpg | Markus Spiske markusspiske | CC0 |
+| `masala-tea-2.jpg` | Hand holding a cutting glass of Indian masala chai at a roadside tea stall in India.jpg | Dev Jadiya | CC BY-SA 4.0 |
+| `masala-tea-3.jpg` | Hand holding a cutting glass of Indian tea outside Udipi tiffin centre in Hyderabad, India.jpg | Dev Jadiya | CC BY-SA 4.0 |
+
+## Clips
+
+The six `.mp4` files are not footage. Each is a slow zoom generated with ffmpeg
+from the dish's own main photo, so it carries the same credit and licence as
+that photo:
+
+| Clip | Made from |
+| --- | --- |
+| `veg-momos.mp4` | `veg-momos.jpg` |
+| `chilli-chicken.mp4` | `chilli-chicken.jpg` |
+| `korean-chicken-wings.mp4` | `korean-wings.jpg` |
+| `cheese-margherita.mp4` | `margherita.jpg` |
+| `virgin-mojito.mp4` | `mojito.jpg` |
+| `masala-tea.mp4` | `masala-tea.jpg` |
+
+Replace them with the restaurant's own short videos before launch.
