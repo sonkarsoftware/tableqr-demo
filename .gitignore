@@ -1,2 +1,5 @@
 # local scratch
 *.log
+
+# local dev server config
+.claude/
