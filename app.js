@@ -21,7 +21,7 @@
     fVeg: false, fNon: false, cuisine: "all", q: "",
     adTab: "orders", activeSession: null, etaPick: {}, etaMsg: {},
     shutRound: {}, askSettle: null, askVoid: null, openBill: {}, askDefaults: false,
-    edMedia: []
+    edMedia: [], askDel: null
   };
 
   /* ---------------- storage ---------------- */
@@ -87,7 +87,7 @@
     return baseItems().map(function (it) {
       var o = S.overrides[r.id + "/" + it.id] || {};
       return Object.assign({}, it, o);
-    });
+    }).filter(function (it) { return !it.deleted; });
   }
   function items() {
     return allItems().filter(function (it) { return !it.hidden; });
@@ -1183,7 +1183,10 @@
     var r = rest();
     var gone = allItems().filter(function (it) { return it.hidden; });
     var html = '<div class="hint">Add a dish, change one, or take one off the menu. ' +
-      "The guest menu follows at once &mdash; no app update, no reprint.</div>" +
+      "The guest menu follows at once &mdash; no app update, no reprint. The switch " +
+      "beside the price is <b>on the menu today</b>: turn it off when the kitchen runs " +
+      "out and the dish greys out for the guest as <i>Not available</i>, without " +
+      "leaving the menu.</div>" +
       '<div class="mtools"><button class="btn primary" data-newdish="1">+ Add a dish</button>' +
       '<span class="faint">' + items().length + " on the menu" +
       (gone.length ? " · " + gone.length + " taken off" : "") + "</span></div>";
@@ -1193,9 +1196,11 @@
       if (!list.length) return;
       html += '<div class="card"><div class="hd">' + esc(c.name) + "</div>" +
         list.map(function (it) {
-          return '<div class="mrow">' + thumbFor(it, "th") +
+          var off = it.available === false;
+          return '<div class="mrow' + (off ? " soldout" : "") + '">' + thumbFor(it, "th") +
             '<div class="n">' + esc(it.name) + "<small>" + (it.veg ? "Veg" : "Non-veg") +
-            " · ~" + it.prep + " min" + (isCustom(it.id) ? " · added here" : "") + "</small></div>" +
+            " · ~" + it.prep + " min" + (isCustom(it.id) ? " · added here" : "") +
+            (off ? ' · <b class="so">off today</b>' : "") + "</small></div>" +
             '<input type="number" value="' + it.price + '" data-price="' + it.id + '" aria-label="Price">' +
             '<button class="sw" data-avail="' + it.id + '" aria-pressed="' + (it.available !== false) +
             '" aria-label="Available today"></button>' +
@@ -1207,11 +1212,21 @@
     if (gone.length) {
       html += '<div class="card"><div class="hd">Taken off the menu</div>' +
         '<div class="hint" style="margin:11px 15px">Old bills still show these dishes. ' +
-        "Put one back whenever you want.</div>" +
+        "Put one back whenever you want, or delete it for good.</div>" +
         gone.map(function (it) {
-          return '<div class="mrow">' + thumbFor(it, "th") +
-            '<div class="n">' + esc(it.name) + "<small>" + money(it.price) + "</small></div>" +
-            '<button class="edit" data-restore="' + it.id + '">Put back</button></div>';
+          var asking = S.askDel === it.id;
+          return '<div class="mrow' + (asking ? " asking" : "") + '">' + thumbFor(it, "th") +
+            '<div class="n">' + esc(it.name) + "<small>" +
+            (asking
+              ? "Delete for good? Only a demo reset brings it back."
+              : money(it.price) + (isCustom(it.id) ? " · added here" : "")) +
+            "</small></div>" +
+            (asking
+              ? '<button class="edit" data-deloff="' + it.id + ':no">Keep</button>' +
+                '<button class="edit del" data-deloff="' + it.id + ':yes">Delete</button>'
+              : '<button class="edit" data-deloff="' + it.id + ':ask">Delete</button>' +
+                '<button class="edit" data-restore="' + it.id + '">Put back</button>') +
+            "</div>";
         }).join("") + "</div>";
     }
 
@@ -1414,6 +1429,25 @@
     renderAdMenu();
   }
 
+  /* "Take off" keeps a dish readable on old bills. This is the other door:
+     the dish leaves every screen. One added here is erased; one that came with
+     the menu is marked so the file can still ship it without it coming back. */
+  function purgeDish(id) {
+    var r = rest(), k = ovKey(id), name = (itemById(id) || {}).name || "The dish";
+    if (isCustom(id)) {
+      S.custom[r.id] = (S.custom[r.id] || []).filter(function (it) { return it.id !== id; });
+      var keep = {};
+      Object.keys(S.overrides).forEach(function (kk) {
+        if (kk !== k) keep[kk] = S.overrides[kk];
+      });
+      S.overrides = keep;
+    } else {
+      S.overrides[k] = Object.assign({}, S.overrides[k], { hidden: true, deleted: true });
+    }
+    S.askDel = null;
+    save(); toast(name + " is gone"); renderAdMenu();
+  }
+
   function removeDish(id) {
     var r = rest();
     if (isCustom(id)) {
@@ -1570,7 +1604,7 @@
       "[data-kitchen],[data-photos],[data-rtoggle],[data-settle],[data-bill]," +
       "[data-reopen],[data-newsession],[data-pin],[data-table],[data-edit]," +
       "[data-cline],[data-vround],[data-voidtable],[data-sbill],[data-defaults]," +
-      "[data-edrm],[data-edmain]," +
+      "[data-edrm],[data-edmain],[data-deloff]," +
       "[data-newdish],[data-savedish],[data-deldish],[data-restore],[data-qr]," +
       "[data-tables]");
     if (!t) return;
@@ -1755,7 +1789,14 @@
     if (d.restore) {
       var rk = ovKey(d.restore);
       S.overrides[rk] = Object.assign({}, S.overrides[rk], { hidden: false });
+      S.askDel = null;
       save(); toast("Back on the menu"); renderAdMenu(); return;
+    }
+    if (d.deloff) {
+      var dp = d.deloff.split(":");
+      if (dp[1] === "ask") { S.askDel = dp[0]; renderAdMenu(); return; }
+      if (dp[1] === "no") { S.askDel = null; renderAdMenu(); return; }
+      purgeDish(dp[0]); return;
     }
     if (d.avail) {
       var key = ovKey(d.avail);

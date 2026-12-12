@@ -124,7 +124,7 @@ Three roles, three different doors, and no screen carries another role's work.
 |---|---|---|
 | **Guest** | the table QR, `?r=sonkar&t=3` | the menu, their cart, their own table's bill. Nothing on any of those screens leads to the restaurant's side. |
 | **Counter** | `#staff`, PIN `1234` | the Orders board and the Settled bills, every order on them editable, and any table opened as that guest sees it. No menu, no QR codes, no setup. |
-| **Admin** | `#staff`, PIN `6789` | the menu (add, edit, take off, put back), the table QR sheet and the setup. Not the orders: setting the place up and working the floor are two jobs, and the admin screen stays about the first. |
+| **Admin** | `#staff`, PIN `6789` | the menu (add, edit, take off, put back, delete for good), the table QR sheet and the setup. Not the orders: setting the place up and working the floor are two jobs, and the admin screen stays about the first. |
 
 The guest never authenticates and never can: a scan is the whole of their
 identity, and the table number is in the QR. Typing `#admin` by hand lands on
