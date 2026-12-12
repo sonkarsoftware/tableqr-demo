@@ -20,7 +20,7 @@
     pay: "counter", note: "",
     fVeg: false, fNon: false, cuisine: "all", q: "",
     adTab: "orders", activeSession: null, etaPick: {}, etaMsg: {},
-    shutRound: {}, askSettle: null
+    shutRound: {}, askSettle: null, askVoid: null, openBill: {}
   };
 
   /* ---------------- storage ---------------- */
@@ -201,7 +201,7 @@
     // the counter's screens exist only for someone who signed in
     if (v === "admin" && !S.staff) { go("staff"); return; }
     if (v === "staff" && S.staff) { go("admin"); return; }
-    if (v === "admin" && S.staff.role !== "admin" && S.adTab !== "orders") S.adTab = "orders";
+    if (v === "admin" && S.staff.role !== "admin" && !COUNTER_TABS[S.adTab]) S.adTab = "orders";
 
     Object.keys(VIEWS).forEach(function (k) {
       $("#" + VIEWS[k]).classList.toggle("on", k === v);
@@ -861,25 +861,45 @@
     var d = new Date(ts);
     return d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
   }
+  function dayKey(ts) {
+    var d = new Date(ts);
+    return d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate();
+  }
+  function dayLabel(ts) {
+    var k = dayKey(ts), now = Date.now();
+    if (k === dayKey(now)) return "Today";
+    if (k === dayKey(now - 86400000)) return "Yesterday";
+    var d = new Date(ts);
+    return d.toLocaleDateString("en-IN", {
+      weekday: "short", day: "numeric", month: "short",
+      year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric",
+    });
+  }
+
   function ago(ts) {
     var m = Math.round((Date.now() - ts) / 60000);
     return m < 1 ? "just now" : m + " min ago";
   }
 
   /* ---------------- 5. owner panel ---------------- */
+  /* The counter runs the floor: live tables and the bills already paid. The
+     menu, the QR sheet and the setup stay with the owner. */
+  var COUNTER_TABS = { orders: 1, settled: 1 };
+
   function renderAdmin() {
     var r = rest();
     var admin = S.staff && S.staff.role === "admin";
     // the guard again, here where the work happens: a hidden tab is not a lock
-    if (!admin && S.adTab !== "orders") S.adTab = "orders";
+    if (!admin && !COUNTER_TABS[S.adTab]) S.adTab = "orders";
     $("#adName").textContent = r.name + " · " + (admin ? "owner" : "counter");
     $$("#adTabs button").forEach(function (b) {
       // the counter works orders; the menu, the QR codes and the setup are the
       // owner's, so they are not even drawn for a counter sign-in
-      b.hidden = !admin && b.dataset.tab !== "orders";
+      b.hidden = !admin && !COUNTER_TABS[b.dataset.tab];
       b.setAttribute("aria-selected", String(b.dataset.tab === S.adTab));
     });
     if (S.adTab === "orders") return renderAdOrders();
+    if (S.adTab === "settled") return renderAdSettled();
     if (S.adTab === "menu") return renderAdMenu();
     if (S.adTab === "qr") return renderAdQR();
     renderAdSetup();
@@ -905,29 +925,77 @@
     var live = openSessions().slice().sort(function (a, b) {
       return (b.lastAt || b.openedAt) - (a.lastAt || a.openedAt);
     });
-    var done = mySessions().filter(function (x) { return x.status === "closed"; })
-      .sort(function (a, b) { return b.closedAt - a.closedAt; }).slice(0, 5);
-
-    if (!live.length && !done.length) {
+    if (!live.length) {
       $("#adminBody").innerHTML = tableStrip() + '<div class="empty">No tables open.<br>' +
-        "Open a table above, send an order, and it lands here.</div>";
+        "Open a table above, send an order, and it lands here.<br><br>" +
+        "Bills already paid are in <b>Settled</b>.</div>";
+      return;
+    }
+    $("#adminBody").innerHTML = tableStrip() + live.map(sessionCard).join("") +
+      '<div style="height:24px"></div>';
+  }
+
+  /* Yesterday's money, not today's work. Newest day first, newest bill first
+     inside it, with the day's takings on the bar so the owner can read the
+     evening off one line. */
+  function renderAdSettled() {
+    pruneSessions();
+    var done = mySessions().filter(function (x) { return x.status === "closed"; })
+      .sort(function (a, b) { return (b.closedAt || 0) - (a.closedAt || 0); });
+
+    if (!done.length) {
+      $("#adminBody").innerHTML = '<div class="empty">Nothing settled yet.<br>' +
+        "A table moves here the moment you free it.</div>";
       return;
     }
 
-    var html = tableStrip() + live.map(sessionCard).join("");
-    if (!live.length) html = tableStrip() + '<div class="empty">No tables open right now.</div>';
-    if (done.length) {
-      html += '<div class="card"><div class="hd">Settled</div>' +
-        done.map(function (x) {
-          var t = sessionTotals(x);
-          return '<div class="srow"><div class="n">Table ' + pad(x.table) +
-            (x.name ? " · " + esc(x.name) : "") + "<small>" + x.rounds.length +
-            (x.rounds.length === 1 ? " round · " : " rounds · ") +
-            (x.autoClosed ? "closed automatically" : "settled " + ago(x.closedAt)) +
-            "</small></div><div style=\"font-weight:800\">" + money(t.total) + "</div></div>";
-        }).join("") + "</div>";
-    }
-    $("#adminBody").innerHTML = html + '<div style="height:24px"></div>';
+    var days = [], seen = {};
+    done.forEach(function (x) {
+      var k = dayKey(x.closedAt);
+      if (!seen[k]) { seen[k] = { key: k, at: x.closedAt, bills: [] }; days.push(seen[k]); }
+      seen[k].bills.push(x);
+    });
+
+    $("#adminBody").innerHTML = days.map(function (d) {
+      var take = d.bills.reduce(function (a, x) { return a + sessionTotals(x).total; }, 0);
+      return '<div class="daybar"><b>' + dayLabel(d.at) + "</b><span>" + d.bills.length +
+        (d.bills.length === 1 ? " bill" : " bills") + '</span><span class="amt">' +
+        money(take) + "</span></div>" + d.bills.map(billCard).join("");
+    }).join("") + '<div style="height:24px"></div>';
+  }
+
+  function billCard(x) {
+    var t = sessionTotals(x), open = !!S.openBill[x.id];
+    var how = x.voided ? "cancelled at the counter"
+      : x.autoClosed ? "closed automatically after 3 hours" : "settled at the counter";
+    var lines = [], idx = {};
+    liveRounds(x).forEach(function (rd) {
+      rd.lines.forEach(function (l) {
+        var k = (l.id || l.name) + "@" + l.price;
+        if (idx[k] === undefined) { idx[k] = lines.length; lines.push({ n: l.name, q: 0, p: l.price }); }
+        lines[idx[k]].q += l.qty;
+      });
+    });
+
+    return '<div class="bill' + (x.voided ? " void" : "") + '">' +
+      '<button class="bhd" data-sbill="' + x.id + '" aria-expanded="' + open + '">' +
+      "<b>Table " + pad(x.table) + "</b>" +
+      '<span class="w">' + esc(x.name || "Guest") + "</span>" +
+      '<span class="t">' + fmtTime(x.closedAt) + "</span>" +
+      '<span class="amt">' + money(t.total) + "</span></button>" +
+      (open
+        ? '<div class="blines">' + (lines.length
+            ? lines.map(function (l) {
+                return '<div class="bl"><span class="q">' + l.q + '\u00d7</span><span class="n">' +
+                  esc(l.n) + '</span><span class="a">' + money(l.q * l.p) + "</span></div>";
+              }).join("")
+            : '<div class="bl"><span class="n">Nothing was served.</span></div>') +
+          '<div class="bl sum"><span class="n">' + esc(rest().taxLabel) + '</span><span class="a">' +
+          money(t.tax) + "</span></div>" +
+          '<div class="bfoot">' + x.rounds.length +
+          (x.rounds.length === 1 ? " round \u00b7 " : " rounds \u00b7 ") +
+          (x.phone ? esc(x.phone) + " \u00b7 " : "") + how + "</div></div>"
+        : "") + "</div>";
   }
 
   /* One card per table, not per order: the rounds sit inside it and the bill
@@ -1285,7 +1353,7 @@
       "[data-sadd],[data-close],[data-nav],[data-jump],[data-diet],[data-cuisine],[data-pay]," +
       "[data-accept],[data-reject],[data-step],[data-eta],[data-avail],[data-reset],"+
       "[data-kitchen],[data-photos],[data-rtoggle],[data-settle],[data-bill]," +
-      "[data-reopen],[data-newsession],[data-pin],[data-table],[data-edit]," +
+      "[data-reopen],[data-newsession],[data-pin],[data-table],[data-edit],[data-sbill]," +
       "[data-newdish],[data-savedish],[data-deldish],[data-restore],[data-qr]," +
       "[data-tables]");
     if (!t) return;
@@ -1358,6 +1426,10 @@
         stamp(h2.s); save(); renderAdOrders();
       }
       return;
+    }
+    if (d.sbill) {
+      S.openBill[d.sbill] = !S.openBill[d.sbill];
+      renderAdSettled(); return;
     }
     if (d.step) {
       var q = d.step.split(":");

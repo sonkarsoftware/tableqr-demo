@@ -86,6 +86,14 @@ The card is what a guest picks up, so it is also how the restaurant next door
 finds whoever built this. Tapping a card on the Table QR tab shows it full
 size, big enough to scan across a table.
 
+## Settled bills
+
+A table leaves the Orders tab the moment it is freed and lands in **Settled**,
+newest first, grouped by the day it closed: Today, Yesterday, then the date.
+The bar above each day carries that day's takings, so the evening reads off one
+line. Tap a bill to see what was served, the tax and how it closed &mdash;
+settled at the counter, cancelled, or closed automatically after three hours.
+
 ## Who can do what
 
 Three roles, three different doors.
@@ -93,7 +101,7 @@ Three roles, three different doors.
 | Role | How they get in | What they see |
 |---|---|---|
 | **Guest** | the table QR, `?r=sonkar&t=3` | the menu, their cart, their own table's bill. Nothing on any of those screens leads to the restaurant's side. |
-| **Counter** | `#staff`, PIN `1234` | the Orders board, and any table opened as that guest sees it. No menu, no QR codes, no setup. |
+| **Counter** | `#staff`, PIN `1234` | the Orders board and the Settled bills, and any table opened as that guest sees it. No menu, no QR codes, no setup. |
 | **Admin / owner** | `#staff`, PIN `9999` | all of the above plus the menu (add, edit, take off, put back), the table QR sheet and the setup. |
 
 The guest never authenticates and never can: a scan is the whole of their
