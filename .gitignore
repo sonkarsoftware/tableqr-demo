@@ -3,3 +3,6 @@
 
 # local dev server config
 .claude/
+
+# screenshot harness for the marketing video, not part of the app
+_shot.html
