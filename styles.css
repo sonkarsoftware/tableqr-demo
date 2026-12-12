@@ -699,6 +699,8 @@ h1,h2,h3,h4{font-family:var(--font-display);margin:0;text-wrap:balance;letter-sp
 
 /* a dish the kitchen has run out of: parked, not broken. .soldout belongs to
    the guest menu's own chip, so this row has a name of its own. */
+.bill .btag{font-size:9.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+  color:#E0836F;background:rgba(180,73,58,.18);border-radius:999px;padding:2px 7px}
 .mrow.offday .th{filter:grayscale(1);opacity:.45}
 .mrow.offday .n{color:var(--ink-dim)}
 .mrow.offday input[type=number]{color:var(--ink-dim)}

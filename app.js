@@ -1019,14 +1019,19 @@
 
     $("#adminBody").innerHTML = days.map(function (d) {
       var take = d.bills.reduce(function (a, x) { return a + sessionTotals(x).total; }, 0);
-      return '<div class="daybar"><b>' + dayLabel(d.at) + "</b><span>" + d.bills.length +
-        (d.bills.length === 1 ? " bill" : " bills") + '</span><span class="amt">' +
-        money(take) + "</span></div>" + d.bills.map(billCard).join("");
+      // a cancelled table is not a bill: counting it makes the day read wrong
+      var paid = d.bills.filter(function (x) { return !x.voided; }).length;
+      var gone = d.bills.length - paid;
+      return '<div class="daybar"><b>' + dayLabel(d.at) + "</b><span>" + paid +
+        (paid === 1 ? " bill" : " bills") + (gone ? " \u00b7 " + gone + " cancelled" : "") +
+        '</span><span class="amt">' + money(take) + "</span></div>" +
+        d.bills.map(billCard).join("");
     }).join("") + '<div style="height:24px"></div>';
   }
 
   function billCard(x) {
     var t = sessionTotals(x), open = !!S.openBill[x.id];
+    var live = liveRounds(x).length, dropped = x.rounds.length - live;
     var how = x.voided ? "cancelled at the counter"
       : x.autoClosed ? "closed automatically after 3 hours" : "settled at the counter";
     var lines = [], idx = {};
@@ -1042,6 +1047,7 @@
       '<button class="bhd" data-sbill="' + x.id + '" aria-expanded="' + open + '">' +
       "<b>Table " + pad(x.table) + "</b>" +
       '<span class="w">' + esc(x.name || "Guest") + "</span>" +
+      (x.voided ? '<span class="btag">cancelled</span>' : "") +
       '<span class="t">' + fmtTime(x.closedAt) + "</span>" +
       '<span class="amt">' + money(t.total) + "</span></button>" +
       (open
@@ -1053,8 +1059,9 @@
             : '<div class="bl"><span class="n">Nothing was served.</span></div>') +
           '<div class="bl sum"><span class="n">' + esc(rest().taxLabel) + '</span><span class="a">' +
           money(t.tax) + "</span></div>" +
-          '<div class="bfoot">' + x.rounds.length +
-          (x.rounds.length === 1 ? " round \u00b7 " : " rounds \u00b7 ") +
+          '<div class="bfoot">' + live +
+          (live === 1 ? " round" : " rounds") +
+          (dropped ? " \u00b7 " + dropped + " cancelled" : "") + " \u00b7 " +
           (x.phone ? esc(x.phone) + " \u00b7 " : "") + how + "</div></div>"
         : "") + "</div>";
   }
