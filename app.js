@@ -1409,6 +1409,7 @@
       hidden: false
     };
     if (!v.name) { toast("Give the dish a name"); return; }
+    if (!(v.price >= 1)) { toast("Give the dish a price"); return; }
     var cat = r.categories.filter(function (c) { return c.id === v.cat; })[0];
     v.cuisine = cat ? cat.cuisine : "snacks";
     v.media = S.edMedia.slice();
@@ -1839,7 +1840,13 @@
     var t = e.target;
     if (t.dataset.price) {
       var key = ovKey(t.dataset.price);
-      S.overrides[key] = Object.assign({}, S.overrides[key], { price: Math.max(0, Number(t.value) || 0) });
+      // a dish on the menu always costs something: a blank box, a zero or
+      // letters keep the price it had, so no guest is ever offered free food
+      var was = (itemById(t.dataset.price) || {}).price || 0;
+      var want = Math.round(Number(t.value));
+      if (!(want >= 1)) want = was;
+      t.value = want;
+      S.overrides[key] = Object.assign({}, S.overrides[key], { price: want });
       save(); toast("Price updated");
       return;
     }
