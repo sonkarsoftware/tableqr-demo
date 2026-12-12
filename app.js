@@ -717,7 +717,8 @@
       return;
     }
     var sub = cartSub(), tax = taxOn(sub), total = sub + tax;
-    var html = '<div class="card"><div class="hd">' + lines.length + " dishes</div>" +
+    var html = '<div class="card"><div class="hd">' + lines.length +
+      (lines.length === 1 ? " dish" : " dishes") + "</div>" +
       lines.map(function (l) {
         return '<div class="cline">' + markFor(l) +
           '<div class="nm">' + esc(l.name) + "<small>" + money(l.price) + " each</small></div>" +
