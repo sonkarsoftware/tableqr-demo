@@ -6,3 +6,6 @@
 
 # screenshot harness for the marketing video, not part of the app
 _shot.html
+
+# the demo videos: too big for git (GitHub refuses a file over 100 MB)
+demo video/
