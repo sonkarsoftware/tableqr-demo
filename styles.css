@@ -51,8 +51,8 @@ h1,h2,h3,h4{font-family:var(--font-display);margin:0;text-wrap:balance;letter-sp
 .staffbar[hidden]{display:none}
 /* How far down the sticky bars start: the staff bar's real height when it is
    on screen, nothing when it is not. The guest never sees the staff bar, so on
-   a guest's phone the bars must sit flush against the top. The script measures
-   the bar and overwrites --bar; this is only the first-paint value. */
+   a guest's phone the app bar must sit flush against the top. The script
+   measures the bar and overwrites --bar; this is only the first-paint value. */
 :root{--bar:0px}
 .shell:has(> .staffbar:not([hidden])){--bar:41px}
 .staffbar{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:8px;
@@ -110,7 +110,10 @@ h1,h2,h3,h4{font-family:var(--font-display);margin:0;text-wrap:balance;letter-sp
   color:var(--accent);display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:800}
 
 /* ---------- app bar ---------- */
-.appbar{position:sticky;top:var(--bar);z-index:40;background:rgba(16,14,11,.95);
+/* The app bar and the category rail stick together as one block. Separately
+   they both stuck at the same offset and the bar covered the rail. */
+.menuhead{position:sticky;top:var(--bar);z-index:40}
+.appbar{background:rgba(16,14,11,.95);
   backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .appbar .line1{display:flex;align-items:center;gap:10px;padding:10px 14px 8px}
 .appbar .who{flex:1;min-width:0}
@@ -191,7 +194,7 @@ h1,h2,h3,h4{font-family:var(--font-display);margin:0;text-wrap:balance;letter-sp
 .railcard .pr{margin-top:6px;font-size:13px;color:var(--accent);font-weight:700}
 
 /* ---------- category tabs ---------- */
-.catbar{position:sticky;top:var(--bar);z-index:38;background:rgba(16,14,11,.96);
+.catbar{background:rgba(16,14,11,.96);
   backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:9px 0 8px}
 .catbar .chips{padding-bottom:0}
 
