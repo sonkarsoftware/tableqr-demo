@@ -11,7 +11,7 @@ Any static server works:
 
     npx --yes serve -l 4188 .
 
-Then open `http://localhost:4188/`. A table QR opens `?r=gupshup&t=3`, which preselects
+Then open `http://localhost:4188/`. A table QR opens `?r=sonkar&t=3`, which preselects
 restaurant and table.
 
 ## Files
@@ -92,7 +92,7 @@ Three roles, three different doors.
 
 | Role | How they get in | What they see |
 |---|---|---|
-| **Guest** | the table QR, `?r=gupshup&t=3` | the menu, their cart, their own table's bill. Nothing on any of those screens leads to the restaurant's side. |
+| **Guest** | the table QR, `?r=sonkar&t=3` | the menu, their cart, their own table's bill. Nothing on any of those screens leads to the restaurant's side. |
 | **Counter** | `#staff`, PIN `1234` | the Orders board, and any table opened as that guest sees it. No menu, no QR codes, no setup. |
 | **Admin / owner** | `#staff`, PIN `9999` | all of the above plus the menu (add, edit, take off, put back), the table QR sheet and the setup. |
 
@@ -154,7 +154,7 @@ Rejecting a round leaves it on the page struck out and drops it from the bill.
 
 ## Adding a restaurant
 
-Copy the `gupshup` object in `RESTAURANTS`, change name, address, accent colour, table
+Copy the `sonkar` object in `RESTAURANTS`, change name, address, accent colour, table
 count, tax and categories. The app picks it up with no other change.
 
 ## What is faked in this build

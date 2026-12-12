@@ -14,7 +14,7 @@
   }
 
   var S = {
-    rid: "gupshup", table: 5, guest: { name: "", phone: "" },
+    rid: "sonkar", table: 5, guest: { name: "", phone: "" },
     cart: {}, sessions: [], overrides: {}, settings: {}, custom: {}, brand: {},
     staff: null, asGuest: false, pin: "",
     pay: "counter", note: "",

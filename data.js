@@ -16,7 +16,7 @@ const CUISINES = {
   drinks: "Drinks",
 };
 
-const GUPSHUP_CATEGORIES = [
+const DEMO_CATEGORIES = [
   { id: "momos",    name: "Momos & Dimsum",    cuisine: "chinese" },
   { id: "starters", name: "Chinese Starters",  cuisine: "chinese" },
   { id: "noodles",  name: "Noodles",           cuisine: "chinese" },
@@ -36,7 +36,7 @@ const GUPSHUP_CATEGORIES = [
   { id: "tea",      name: "Tea Special",       cuisine: "drinks"  },
 ];
 
-const GUPSHUP_ITEMS = {
+const DEMO_ITEMS = {
   momos: [
     ["veg-momos", "Veg Momos", 1, 90, "veg-momos", "Eight steamed dumplings stuffed with cabbage, carrot and spring onion.", "b", 12],
     ["corn-cheese-momos", "Veg Corn Cheese Momos", 1, 110, "paneer-momo", "Sweet corn and melted cheese in a soft steamed wrapper.", "", 12],
@@ -235,12 +235,14 @@ function buildItems(catMap, categories) {
 
 const RESTAURANTS = [
   {
-    id: "gupshup",
-    name: "Gupshup",
-    legalName: "Gupshup Cafe and Restaurant",
-    tagline: "Good food · Good mood",
-    address: "Near Sales Tax Office, Rajpura, Aurai Road, Bhadohi",
-    phone: "7052379369",
+    /* The default is our own demo restaurant, so a build with nothing typed
+       into Setup carries no other business's name, address or number. */
+    id: "sonkar",
+    name: "Sonkar Kitchen",
+    legalName: "Sonkar Kitchen & Cafe",
+    tagline: "Fresh from our kitchen",
+    address: "Station Road, Bhadohi, Uttar Pradesh",
+    phone: "+91 00000 00000",
     hero: "images/hero.jpg",
     currency: "₹",
     taxPercent: 5,
@@ -250,8 +252,8 @@ const RESTAURANTS = [
     openHours: "11:00 am – 11:00 pm",
     accent: "#E8B65A",
     accentDeep: "#C8923B",
-    categories: GUPSHUP_CATEGORIES,
-    items: buildItems(GUPSHUP_ITEMS, GUPSHUP_CATEGORIES),
+    categories: DEMO_CATEGORIES,
+    items: buildItems(DEMO_ITEMS, DEMO_CATEGORIES),
     /* Demo sign-in only. A real build checks these on the server and never
        ships a PIN in a file the browser can read. */
     staff: [
