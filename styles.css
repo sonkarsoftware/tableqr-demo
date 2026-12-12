@@ -605,7 +605,12 @@ h1,h2,h3,h4{font-family:var(--font-display);margin:0;text-wrap:balance;letter-sp
   body.staff:not(.asguest) #adminBody > .empty,
   body.staff:not(.asguest) #adminBody > .mtools,
   body.staff:not(.asguest) #adminBody > .urlline,
-  body.staff:not(.asguest) #adminBody > .qrgrid{grid-column:1/-1}
+  body.staff:not(.asguest) #adminBody > .qrgrid,
+  /* the kitchen screen lays its own tickets out, so its parts take the
+     whole row instead of dropping into the counter's columns */
+  body.staff:not(.asguest) #adminBody > .kdsbar,
+  body.staff:not(.asguest) #adminBody > .kdshd,
+  body.staff:not(.asguest) #adminBody > .kdsgrid{grid-column:1/-1}
   body.staff:not(.asguest) .tchip{width:74px}
   body.staff:not(.asguest) .okfoot .btn{padding:10px 16px}
   body.staff:not(.asguest) .pk{height:62px}
@@ -738,3 +743,52 @@ h1,h2,h3,h4{font-family:var(--font-display);margin:0;text-wrap:balance;letter-sp
 .mrow.asking{background:rgba(180,73,58,.1)}
 .mrow .edit.del{border-color:#B4493A;color:#E0836F}
 .mrow .edit.del:hover{background:#B4493A;color:#fff}
+
+/* ---------- the kitchen screen ----------
+   Read from a step away, pressed with the back of a knuckle. Everything here
+   is bigger than the rest of the app on purpose: the type, the hit targets,
+   the gaps. Nothing on this screen carries a price. */
+.kdsbar{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;
+  padding:14px 16px 0;font-family:var(--font-display)}
+.kdsbar b{font-size:19px}
+.kdsbar span{font-size:13px;color:var(--ok);font-weight:600}
+.kdshd{padding:20px 16px 0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--ink-faint);font-weight:700}
+.kdsgrid{display:grid;gap:14px;padding:12px 16px 0}
+/* 900px is where the staff shell itself widens, so the tickets go side by side
+   at exactly the point there is room for them and not before */
+@media (min-width:900px){.kdsgrid{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}}
+
+.kcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m);
+  overflow:hidden;align-content:start}
+/* past the time the counter promised the table: the one thing worth shouting */
+.kcard.late{border-color:rgba(219,97,85,.55);box-shadow:0 0 0 1px rgba(219,97,85,.25)}
+.kcard.ready{border-color:rgba(79,180,119,.45);opacity:.9}
+.khead{display:flex;align-items:center;gap:11px;padding:13px 14px;
+  border-bottom:1px solid var(--line);background:var(--surface-2)}
+.kwho{flex:1;min-width:0}
+.kwho b{display:block;font-family:var(--font-display);font-size:17px;line-height:1.2}
+.kwho small{display:block;color:var(--ink-dim);font-size:12px}
+
+.klines{display:grid;gap:2px;padding:7px}
+.kline{display:flex;align-items:stretch;gap:6px}
+.ktick{flex:1;min-width:0;display:flex;align-items:center;gap:11px;text-align:left;
+  padding:12px 11px;border-radius:11px;background:transparent}
+.ktick:hover{background:var(--surface-2)}
+.ktick .bx{flex:none;width:23px;height:23px;border-radius:7px;border:2px solid var(--line);
+  position:relative}
+.ktick .q{color:var(--accent);font-weight:800;font-size:16px;min-width:28px}
+.ktick .n{flex:1;min-width:0;font-size:16px;font-weight:600;line-height:1.25}
+.kline.on .ktick .bx{background:var(--ok);border-color:var(--ok)}
+.kline.on .ktick .bx::after{content:"";position:absolute;left:6px;top:2px;width:6px;height:12px;
+  border:solid #0E1A12;border-width:0 2.5px 2.5px 0;transform:rotate(43deg)}
+/* a plated dish steps back without vanishing: the cook still needs to read it */
+.kline.on .ktick .n{color:var(--ink-faint);text-decoration:line-through}
+.kline.on .ktick .q{color:var(--ink-faint)}
+
+.knote{margin:3px 14px 0;padding:11px 12px;border-radius:11px;
+  background:rgba(232,182,90,.1);border:1px solid rgba(232,182,90,.25);
+  font-size:14.5px;color:var(--ink)}
+.knote b{color:var(--accent)}
+.kact{padding:12px 14px 14px}
+.btn.big{width:100%;padding:15px 16px;font-size:16px;border-radius:13px}

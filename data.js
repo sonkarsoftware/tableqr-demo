@@ -258,6 +258,7 @@ const RESTAURANTS = [
        ships a PIN in a file the browser can read. */
     staff: [
       { role: "counter", name: "Counter", pin: "1234" },
+      { role: "kitchen", name: "Kitchen", pin: "4321" },
       { role: "admin", name: "Admin", pin: "6789" },
     ],
   },
@@ -281,6 +282,7 @@ const RESTAURANTS = [
     items: buildItems(BREW_ITEMS, BREW_CATEGORIES),
     staff: [
       { role: "counter", name: "Counter", pin: "1234" },
+      { role: "kitchen", name: "Kitchen", pin: "4321" },
       { role: "admin", name: "Admin", pin: "6789" },
     ],
   },

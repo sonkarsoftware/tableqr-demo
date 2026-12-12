@@ -168,6 +168,25 @@
   function readyRounds(x) {
     return x.rounds.filter(function (r) { return r.status === "ready"; });
   }
+  /* Every round the kitchen may see, oldest first — first in, first cooked.
+     A round the counter has not accepted is deliberately absent: nobody has
+     promised a time for it yet, so it is not the kitchen's work. */
+  function kitchenTickets() {
+    var out = [];
+    openSessions().forEach(function (x) {
+      x.rounds.forEach(function (r) {
+        if (r.status === "accepted" || r.status === "preparing" || r.status === "ready") {
+          out.push({ s: x, r: r });
+        }
+      });
+    });
+    return out.sort(function (a, b) { return a.r.placedAt - b.r.placedAt; });
+  }
+  function ticksOf(rd) { return rd.cooked || (rd.cooked = {}); }
+  function allTicked(rd) {
+    var t = ticksOf(rd);
+    return rd.lines.length > 0 && rd.lines.every(function (_, i) { return !!t[i]; });
+  }
   function qtyOf(r) {
     return r.lines.reduce(function (a, l) { return a + l.qty; }, 0);
   }
@@ -279,14 +298,22 @@
      no control anywhere on those screens that leads to the restaurant's side.
      Counter: signs in with a PIN, works the orders and the settled bills, and
      can open any table to see exactly what that guest sees.
+     Kitchen: signs in on a screen by the pass and sees only what the counter
+     has already accepted. No prices, no bills, no other table's money — the
+     cook moves food along and nothing else.
      Admin: sets the place up — the menu, the table QR codes, the setup. The
      floor is not their job, so the orders board is not on their screen. */
   var ROLE_TABS = {
     counter: { orders: 1, settled: 1 },
+    kitchen: { kds: 1 },
     admin: { menu: 1, qr: 1, setup: 1 },
   };
-  function myTabs() { return ROLE_TABS[S.staff && S.staff.role] || ROLE_TABS.counter; }
-  function homeTab() { return S.staff && S.staff.role === "admin" ? "menu" : "orders"; }
+  var ROLE_NAME = { counter: "counter", kitchen: "kitchen", admin: "admin" };
+  function myRole() { return (S.staff && S.staff.role) || "counter"; }
+  function myTabs() { return ROLE_TABS[myRole()] || ROLE_TABS.counter; }
+  function homeTab() {
+    return myRole() === "admin" ? "menu" : myRole() === "kitchen" ? "kds" : "orders";
+  }
   /* The sticky app bar, cart bar and admin bar all start below the staff bar.
      Measure it rather than hard-coding a height, or they sit a few pixels off
      and the page shows through the gap. */
@@ -303,10 +330,10 @@
     document.body.classList.toggle("staff", !!S.staff);
     document.body.classList.toggle("asguest", !!(S.staff && S.asGuest));
     if (!S.staff) { setBarOffset(); return; }
-    $("#sbRole").textContent = S.staff.role === "admin" ? "ADMIN" : "COUNTER";
+    $("#sbRole").textContent = (ROLE_NAME[myRole()] || "counter").toUpperCase();
     $("#sbWhere").textContent = S.asGuest
       ? "Table " + pad(S.table) + " · seeing what the guest sees"
-      : rest().name + " · " + (S.staff.role === "admin" ? "admin" : "counter");
+      : rest().name + " · " + (ROLE_NAME[myRole()] || "counter");
     bar.classList.toggle("warn", !!S.asGuest);
     $("#sbBack").hidden = !S.asGuest;
     setBarOffset();
@@ -974,15 +1001,15 @@
 
   function renderAdmin() {
     var r = rest();
-    var admin = S.staff && S.staff.role === "admin";
     // the guard again, here where the work happens: a hidden tab is not a lock
     if (!myTabs()[S.adTab]) S.adTab = homeTab();
-    $("#adName").textContent = r.name + " · " + (admin ? "admin" : "counter");
+    $("#adName").textContent = r.name + " · " + (ROLE_NAME[myRole()] || "counter");
     $$("#adTabs button").forEach(function (b) {
       // a tab nobody in this role uses is not drawn at all
       b.hidden = !myTabs()[b.dataset.tab];
       b.setAttribute("aria-selected", String(b.dataset.tab === S.adTab));
     });
+    if (S.adTab === "kds") return renderKds();
     if (S.adTab === "orders") return renderAdOrders();
     if (S.adTab === "settled") return renderAdSettled();
     if (S.adTab === "menu") return renderAdMenu();
@@ -1003,6 +1030,72 @@
     }
     return '<div class="tstrip"><div class="th">Tables &mdash; tap one to see what that ' +
       "guest sees</div><div class=\"row\">" + out + "</div></div>";
+  }
+
+  /* ---------------- 6. the kitchen screen ----------------
+     A cook reads this from a step away, with wet hands, in a hurry. So: big
+     type, one card per round, oldest at the top, and only two things to press.
+     What is deliberately missing is money — a price on this screen would be
+     noise at best and a distraction at worst. */
+  function renderKds() {
+    pruneSessions();
+    var all = kitchenTickets();
+    var cooking = all.filter(function (t) { return t.r.status !== "ready"; });
+    var ready = all.filter(function (t) { return t.r.status === "ready"; });
+
+    if (!all.length) {
+      $("#adminBody").innerHTML = '<div class="empty">Nothing in the kitchen.<br>' +
+        "A round lands here the moment the counter accepts it.</div>";
+      return;
+    }
+    $("#adminBody").innerHTML =
+      '<div class="kdsbar"><b>' + cooking.length +
+      (cooking.length === 1 ? " round to cook" : " rounds to cook") + "</b>" +
+      (ready.length ? "<span>" + ready.length + " waiting to be picked up</span>" : "") +
+      "</div>" +
+      (cooking.length ? '<div class="kdsgrid">' + cooking.map(kdsCard).join("") + "</div>" : "") +
+      (ready.length
+        ? '<div class="kdshd">Ready &mdash; the counter takes it from here</div>' +
+          '<div class="kdsgrid">' + ready.map(kdsCard).join("") + "</div>"
+        : "") +
+      '<div style="height:28px"></div>';
+  }
+
+  function kdsCard(t) {
+    var x = t.s, rd = t.r, done = rd.status === "ready";
+    /* readyAt is the time the counter promised the table. Past it and the card
+       turns, because that promise is the only clock that matters here. */
+    var late = !done && rd.readyAt && Date.now() > rd.readyAt;
+    var ticks = ticksOf(rd);
+
+    var lines = rd.lines.map(function (l, li) {
+      var on = !!ticks[li];
+      return '<div class="kline' + (on ? " on" : "") + '">' +
+        '<button class="ktick" data-cook="' + rd.id + ":" + li + '" aria-pressed="' + on +
+        '" aria-label="' + (on ? "Not plated yet: " : "Plated: ") + esc(l.name) + '">' +
+        '<span class="bx"></span>' +
+        '<span class="q">' + l.qty + "\u00d7</span>" +
+        '<span class="n">' + markFor(l) + " " + esc(l.name) + "</span></button>" +
+        "</div>";
+    }).join("");
+
+    var act = rd.status === "accepted"
+      ? '<button class="btn primary big" data-step="' + rd.id + ':preparing">Start cooking</button>'
+      : rd.status === "preparing"
+        ? '<button class="btn primary big" data-step="' + rd.id + ':ready">Mark ready</button>'
+        : '<button class="btn ghost" data-step="' + rd.id + ':preparing">Back to cooking</button>';
+
+    return '<div class="kcard ' + rd.status + (late ? " late" : "") + '">' +
+      '<div class="khead"><div class="tbadge"><small>TABLE</small><b>' + pad(x.table) + "</b></div>" +
+      '<div class="kwho"><b>Round ' + rd.no + "</b><small>sent " + ago(rd.placedAt) +
+      (rd.eta ? " \u00b7 promised " + rd.eta + " min" : "") + "</small></div>" +
+      (done
+        ? '<span class="pill ready">Ready</span>'
+        : late ? '<span class="pill late">Past the time</span>' : "") +
+      "</div>" +
+      '<div class="klines">' + lines + "</div>" +
+      (rd.note ? '<div class="knote"><b>Note:</b> ' + esc(rd.note) + "</div>" : "") +
+      '<div class="kact">' + act + "</div></div>";
   }
 
   function renderAdOrders() {
@@ -1184,9 +1277,9 @@
         '<div class="ract"><button class="btn ghost" data-reject="' + rd.id + '">Reject</button>' +
         '<button class="btn primary" data-accept="' + rd.id + '">Accept · ' + cur + " min</button></div>";
     }
-    /* A round normally reaches the counter already cooked, so serving it is the
-       one button that matters here; the older two stay for a place that runs
-       the whole floor from this one screen. */
+    /* The kitchen screen normally moves a round from accepted to ready. The
+       counter keeps the same buttons anyway, so a place with one screen and
+       no kitchen display works exactly as it did before. */
     var next = rd.status === "accepted"
       ? '<button class="btn ghost" data-step="' + rd.id + ':preparing">Start cooking</button>'
       : rd.status === "preparing"
@@ -1642,6 +1735,7 @@
     var t = e.target.closest("[data-open],[data-add],[data-inc],[data-dec],[data-sinc],[data-sdec]," +
       "[data-sadd],[data-close],[data-nav],[data-jump],[data-diet],[data-cuisine],[data-pay]," +
       "[data-accept],[data-reject],[data-step],[data-eta],[data-avail],[data-reset],"+
+      "[data-cook],"+
       "[data-kitchen],[data-photos],[data-rtoggle],[data-settle],[data-bill]," +
       "[data-reopen],[data-newsession],[data-pin],[data-table],[data-edit]," +
       "[data-cline],[data-vround],[data-voidtable],[data-sbill],[data-defaults]," +
@@ -1790,7 +1884,19 @@
     if (d.step) {
       var q = d.step.split(":");
       var h3 = roundById(q[0]);
-      if (h3) { h3.r.status = q[1]; stamp(h3.s); save(); renderAdOrders(); }
+      if (h3) {
+        /* The ticks and the status say the same thing, so move them together:
+           ready means every dish is plated, and sending it back to the pans
+           clears the board rather than leaving it one tap from ready again. */
+        if (q[1] === "ready") {
+          h3.r.cooked = {};
+          h3.r.lines.forEach(function (_, i) { h3.r.cooked[i] = true; });
+        } else if (q[1] === "preparing" && h3.r.status === "ready") {
+          h3.r.cooked = {};
+        }
+        h3.r.status = q[1];
+        stamp(h3.s); save(); renderAdmin();
+      }
       return;
     }
     if (d.rtoggle) {
@@ -1842,6 +1948,24 @@
       if (dp[1] === "ask") { S.askDel = dp[0]; renderAdMenu(); return; }
       if (dp[1] === "no") { S.askDel = null; renderAdMenu(); return; }
       purgeDish(dp[0]); return;
+    }
+    /* One dish plated. The cook ticks as the plates leave the pass, and the
+       round calls itself ready when the last one goes — one less thing to
+       remember at the busiest moment. */
+    if (d.cook) {
+      var cp = d.cook.split(":"), ch = roundById(cp[0]);
+      if (!ch) return;
+      var ti = Number(cp[1]), tk = ticksOf(ch.r);
+      if (tk[ti]) delete tk[ti]; else tk[ti] = true;
+      if (allTicked(ch.r) && ch.r.status !== "ready") {
+        ch.r.status = "ready";
+        toast("Table " + pad(ch.s.table) + " \u00b7 round " + ch.r.no + " is ready");
+      } else if (!allTicked(ch.r) && ch.r.status === "ready") {
+        ch.r.status = "preparing";
+      } else if (ch.r.status === "accepted") {
+        ch.r.status = "preparing";
+      }
+      stamp(ch.s); save(); renderKds(); return;
     }
     if (d.avail) {
       var key = ovKey(d.avail);
