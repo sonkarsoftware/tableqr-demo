@@ -1152,25 +1152,49 @@
     save(); closeSheet(); toast("Off the menu"); renderAdMenu();
   }
 
+  function qrImg(url, cell) {
+    try {
+      var qr = qrcode(0, "M");
+      qr.addData(url);
+      qr.make();
+      return qr.createImgTag(cell, cell);
+    } catch (e) {
+      return '<div style="padding:30px;color:#999;font-size:11px">QR</div>';
+    }
+  }
+  function tableUrl(t) {
+    return location.origin + location.pathname + "?r=" + rest().id + "&t=" + t;
+  }
+
+  // one card, blown up: big enough to scan from the other side of the table
+  function openQR(t) {
+    var r = rest();
+    $("#qrBoxCard").innerHTML =
+      '<div class="ttl">' + esc(r.name) + "</div>" +
+      '<div class="sb">Scan to see the menu and order</div>' +
+      qrImg(tableUrl(t), 8) +
+      '<div class="tb">TABLE ' + pad(t) + "</div>" + brandStrip();
+    $("#qrBox").hidden = false;
+  }
+  function closeQR() {
+    var b = $("#qrBox");
+    if (!b || b.hidden) return false;
+    b.hidden = true;
+    return true;
+  }
+
   function renderAdQR() {
     var r = rest();
     var base = location.origin + location.pathname;
     var html = '<div class="hint">Print one card per table. The QR carries the table number, so ' +
-      "every order arrives tagged. Table 03&rsquo;s code always means table 03.</div>" +
+      "every order arrives tagged &mdash; table 03&rsquo;s code always means table 03. " +
+      "Tap any card to show it full size for scanning.</div>" +
       '<div class="qrgrid">';
     for (var t = 1; t <= r.tableCount; t++) {
-      var url = base + "?r=" + r.id + "&t=" + t;
-      var img = "";
-      try {
-        var qr = qrcode(0, "M");
-        qr.addData(url);
-        qr.make();
-        img = qr.createImgTag(4, 0);
-      } catch (e) { img = '<div style="padding:30px;color:#999;font-size:11px">QR</div>'; }
-      html += '<div class="qrcard"><div class="ttl">' + esc(r.name) + "</div>" +
-        '<div class="sb">Scan to order</div>' + img +
-        '<div class="tb">TABLE ' + pad(t) + "</div>" +
-        '<button class="qropen" data-table="' + t + '">Open this table</button></div>';
+      html += '<button class="qrcard" data-qr="' + t + '" aria-label="Table ' + pad(t) +
+        ' QR code"><div class="ttl">' + esc(r.name) + "</div>" +
+        '<div class="sb">Scan to order</div>' + qrImg(tableUrl(t), 4) +
+        '<div class="tb">TABLE ' + pad(t) + "</div>" + brandStrip() + "</button>";
     }
     html += "</div>" +
       '<div class="urlline">Each code opens<br><b>' + esc(base) + "?r=" + esc(r.id) + "&amp;t=3</b>" +
@@ -1264,7 +1288,7 @@
       "[data-accept],[data-reject],[data-step],[data-eta],[data-avail],[data-reset],"+
       "[data-kitchen],[data-photos],[data-rtoggle],[data-settle],[data-bill]," +
       "[data-reopen],[data-newsession],[data-pin],[data-table],[data-edit]," +
-      "[data-newdish],[data-savedish],[data-deldish],[data-restore]," +
+      "[data-newdish],[data-savedish],[data-deldish],[data-restore],[data-qr]," +
       "[data-tables]");
     if (!t) return;
     var d = t.dataset;
@@ -1375,7 +1399,8 @@
     if (d.newsession) { S.activeSession = null; save(); go("menu"); return; }
 
     if (d.pin) { pinKey(d.pin); return; }
-    if (d.table) { openTableAs(Number(d.table)); return; }
+    if (d.qr) { openQR(Number(d.qr)); return; }
+    if (d.table) { closeQR(); openTableAs(Number(d.table)); return; }
     if (d.newdish) { openEditor(null); return; }
     if (d.edit) { openEditor(d.edit); return; }
     if (d.savedish !== undefined) { saveDish(d.savedish || null); return; }
@@ -1487,6 +1512,10 @@
     else { S.q = ""; $("#inSearch").value = ""; renderMenu(); }
   });
   $("#inSearch").addEventListener("input", function () { S.q = this.value.trim(); renderMenu(); });
+  $("#qrBoxClose").addEventListener("click", closeQR);
+  $("#qrBox").addEventListener("click", function (e) {
+    if (e.target === this || e.target.classList.contains("qbwrap")) closeQR();
+  });
   $("#lbClose").addEventListener("click", closeLightbox);
   $("#lbPrev").addEventListener("click", function () { lbStep(-1); });
   $("#lbNext").addEventListener("click", function () { lbStep(1); });
@@ -1498,7 +1527,11 @@
     if (!e.target.closest("#kselWrap")) kitchenOpen(false);
   });
   document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape") { kitchenOpen(false); if (!closeLightbox()) closeSheet(); return; }
+    if (e.key === "Escape") {
+      kitchenOpen(false);
+      if (closeQR() || closeLightbox()) return;
+      closeSheet(); return;
+    }
     if (!$("#lightbox").hidden) {
       if (e.key === "ArrowLeft") lbStep(-1);
       if (e.key === "ArrowRight") lbStep(1);
