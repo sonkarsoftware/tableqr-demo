@@ -4,7 +4,7 @@
 (function () {
   "use strict";
 
-  var LS = "tableqr.demo.v3";
+  var LS = "tableqr.demo.v4";
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   function esc(s) {
@@ -15,18 +15,19 @@
 
   var S = {
     rid: "gupshup", table: 5, guest: { name: "", phone: "" },
-    cart: {}, orders: [], overrides: {}, settings: {},
+    cart: {}, sessions: [], overrides: {}, settings: {},
     pay: "counter", note: "",
     fVeg: false, fNon: false, cuisine: "all", q: "",
-    adTab: "orders", activeOrder: null, etaPick: {}, etaMsg: {}
+    adTab: "orders", activeSession: null, etaPick: {}, etaMsg: {},
+    shutRound: {}, askSettle: null
   };
 
   /* ---------------- storage ---------------- */
   function save() {
     try {
       localStorage.setItem(LS, JSON.stringify({
-        rid: S.rid, table: S.table, guest: S.guest, cart: S.cart, orders: S.orders,
-        overrides: S.overrides, settings: S.settings, activeOrder: S.activeOrder, note: S.note
+        rid: S.rid, table: S.table, guest: S.guest, cart: S.cart, sessions: S.sessions,
+        overrides: S.overrides, settings: S.settings, activeSession: S.activeSession, note: S.note
       }));
     } catch (e) { /* private mode: the demo still works, it just forgets */ }
   }
@@ -35,7 +36,7 @@
       var raw = localStorage.getItem(LS);
       if (!raw) return;
       var d = JSON.parse(raw);
-      ["rid", "table", "guest", "cart", "orders", "overrides", "settings", "activeOrder", "note"]
+      ["rid", "table", "guest", "cart", "sessions", "overrides", "settings", "activeSession", "note"]
         .forEach(function (k) { if (d[k] !== undefined && d[k] !== null) S[k] = d[k]; });
     } catch (e) { /* ignore a corrupt or blocked store */ }
   }
@@ -73,8 +74,85 @@
     return cartLines().reduce(function (a, l) { return a + l.qty * l.price; }, 0);
   }
   function taxOn(sub) { return Math.round(sub * (Number(rest().taxPercent) || 0) / 100); }
-  function myOrders() {
-    return S.orders.filter(function (o) { return o.rid === S.rid; });
+  /* ---------------- table sessions ----------------
+     A session is one table's visit. It opens with the first order and closes
+     when the counter settles the bill. Inside it every trip to the kitchen is
+     a round, so the kitchen keeps separate tickets while the guest and the
+     counter read one running bill. A round that has not been accepted yet has
+     no ticket in the kitchen, so more dishes fold into it instead of starting
+     a new one. */
+  var IDLE_MS = 3 * 60 * 60 * 1000;
+  var RLABEL = {
+    placed: "Waiting", accepted: "Accepted", preparing: "In the kitchen",
+    served: "Served", cancelled: "Not available"
+  };
+
+  function mySessions() {
+    return S.sessions.filter(function (x) { return x.rid === S.rid; });
+  }
+  function openSessions() {
+    return mySessions().filter(function (x) { return x.status !== "closed"; });
+  }
+  function sessionById(id) {
+    return S.sessions.filter(function (x) { return x.id === id; })[0] || null;
+  }
+  function sessionAt(table) {
+    return openSessions().filter(function (x) { return x.table === table; })[0] || null;
+  }
+  function mySession() {
+    var x = sessionById(S.activeSession);
+    return x && x.rid === S.rid ? x : null;
+  }
+  function roundById(id) {
+    var hit = null;
+    S.sessions.forEach(function (x) {
+      x.rounds.forEach(function (r) { if (r.id === id) hit = { s: x, r: r }; });
+    });
+    return hit;
+  }
+  function liveRounds(x) {
+    return x.rounds.filter(function (r) { return r.status !== "cancelled"; });
+  }
+  function waitingRounds(x) {
+    return x.rounds.filter(function (r) { return r.status === "placed"; });
+  }
+  function cookingRounds(x) {
+    return x.rounds.filter(function (r) {
+      return r.status === "accepted" || r.status === "preparing";
+    }).sort(function (a, b) { return (a.readyAt || 0) - (b.readyAt || 0); });
+  }
+  function qtyOf(r) {
+    return r.lines.reduce(function (a, l) { return a + l.qty; }, 0);
+  }
+  function priceRound(r) {
+    r.sub = r.lines.reduce(function (a, l) { return a + l.qty * l.price; }, 0);
+    r.tax = taxOn(r.sub);
+    r.total = r.sub + r.tax;
+  }
+  function sessionTotals(x) {
+    var sub = liveRounds(x).reduce(function (a, r) { return a + r.sub; }, 0);
+    var tax = taxOn(sub);
+    return { sub: sub, tax: tax, total: sub + tax };
+  }
+  function stamp(x) { x.lastAt = Date.now(); }
+
+  // a table nobody has touched for hours was left behind: close it so the next
+  // family does not inherit the bill
+  function pruneSessions() {
+    var now = Date.now(), changed = false;
+    S.sessions.forEach(function (x) {
+      if (x.status !== "closed" && now - (x.lastAt || x.openedAt) > IDLE_MS) {
+        x.status = "closed"; x.closedAt = now; x.autoClosed = true; changed = true;
+      }
+    });
+    if (changed) save();
+  }
+  function countdown(ts) {
+    if (!ts) return "--";
+    var ms = ts - Date.now();
+    if (ms <= 0) return "any moment";
+    var m = Math.floor(ms / 60000), sec = Math.floor((ms % 60000) / 1000);
+    return m + ":" + (sec < 10 ? "0" : "") + sec;
   }
 
   /* ---------------- chrome ---------------- */
@@ -477,15 +555,30 @@
     html += '<div class="card"><div class="hd">Bill</div><div class="bill">' +
       '<div class="bline"><span>Item total</span><span>' + money(sub) + "</span></div>" +
       '<div class="bline"><span>' + esc(r.taxLabel) + "</span><span>" + money(tax) + "</span></div>" +
-      '<div class="bline total"><span>To pay</span><span>' + money(total) + "</span></div></div>" +
+      '<div class="bline total"><span>To pay now</span><span>' + money(total) + "</span></div>" +
+      (function () {
+        var x = sessionAt(S.table), had = x ? sessionTotals(x).total : 0;
+        return had
+          ? '<div class="bline"><span>Already on table ' + pad(S.table) + "</span><span>" +
+            money(had) + "</span></div>" +
+            '<div class="bline total"><span>Table total after this</span><span>' +
+            money(had + total) + "</span></div>"
+          : "";
+      })() + "</div>" +
       '<div class="payopts">' +
       payOpt("counter", "Pay at the counter", "Order now, settle the bill when you leave.") +
       (r.onlinePayment ? payOpt("online", "Pay now by UPI", "Demo only in this build. No money moves.") : "") +
       "</div></div>";
 
+    var open = sessionAt(S.table);
+    var joins = open ? waitingRounds(open).length : 0;
+    var label = !open ? "Send order to the kitchen"
+      : open.status === "billing" ? "Reopen the table and send"
+      : joins ? "Add to the round waiting at the counter"
+      : "Send round " + (open.rounds.length + 1) + " to the kitchen";
     html += '<div style="height:84px"></div>' +
       '<div class="stickyfoot"><button class="btn primary block" id="placeBtn">' +
-      "Send order to the kitchen · " + money(total) + "</button></div>";
+      label + " · " + money(total) + "</button></div>";
     $("#cartBody").innerHTML = html;
   }
   function payOpt(id, title, sub) {
@@ -496,71 +589,164 @@
   function placeOrder() {
     var lines = cartLines();
     if (!lines.length) return;
-    var sub = cartSub(), tax = taxOn(sub);
-    var o = {
-      id: "ORD" + String(S.orders.length + 1).padStart(3, "0"),
-      rid: S.rid, table: S.table,
-      name: S.guest.name || "", phone: S.guest.phone || "",
-      lines: lines.map(function (l) { return { name: l.name, qty: l.qty, price: l.price, veg: l.veg }; }),
-      note: S.note || "", sub: sub, tax: tax, total: sub + tax,
-      pay: S.pay, status: "placed", placedAt: Date.now(), eta: null, msg: ""
-    };
-    S.orders.push(o);
-    S.activeOrder = o.id;
+
+    var x = sessionAt(S.table);
+    if (!x) {
+      x = {
+        id: "S" + (S.sessions.length + 1), rid: S.rid, table: S.table,
+        name: S.guest.name || "", phone: S.guest.phone || "", pay: S.pay,
+        status: "open", openedAt: Date.now(), lastAt: Date.now(), closedAt: null,
+        rounds: []
+      };
+      S.sessions.push(x);
+    }
+    if (x.status === "billing") x.status = "open"; // asked for the bill, then wanted more
+    if (S.guest.name && !x.name) x.name = S.guest.name;
+    if (S.guest.phone && !x.phone) x.phone = S.guest.phone;
+    x.pay = S.pay;
+
+    var fresh = lines.map(function (l) {
+      return { name: l.name, qty: l.qty, price: l.price, veg: l.veg };
+    });
+
+    // nothing has gone to the kitchen for a round still waiting to be accepted,
+    // so the new dishes join it and the counter still sees one ticket
+    var open = waitingRounds(x).pop();
+    if (open) {
+      fresh.forEach(function (n) {
+        var same = open.lines.filter(function (l) {
+          return l.name === n.name && l.price === n.price;
+        })[0];
+        if (same) same.qty += n.qty; else open.lines.push(n);
+      });
+      if (S.note) open.note = open.note ? open.note + " · " + S.note : S.note;
+      open.addedAt = Date.now();
+      priceRound(open);
+    } else {
+      var r = {
+        id: x.id + "-R" + (x.rounds.length + 1), no: x.rounds.length + 1,
+        lines: fresh, note: S.note || "", status: "placed",
+        placedAt: Date.now(), acceptedAt: null, readyAt: null, eta: null, msg: ""
+      };
+      priceRound(r);
+      x.rounds.push(r);
+    }
+
+    stamp(x);
+    S.activeSession = x.id;
     S.cart = {}; S.note = "";
     save();
     go("order");
+    toast(open ? "Added to your order" : "Round " + x.rounds.length + " sent to the kitchen");
   }
 
-  /* ---------------- 4. order status ---------------- */
-  var FLOW = ["placed", "accepted", "preparing", "served"];
+  /* ---------------- 4. order status ----------------
+     One page for the whole visit: every round with its own state and its own
+     clock, and under them the single bill the guest actually pays. */
   function renderOrder() {
-    var o = S.orders.filter(function (x) { return x.id === S.activeOrder; })[0];
-    if (!o) {
+    pruneSessions();
+    var x = mySession();
+    if (!x || !x.rounds.length) {
       $("#orderBody").innerHTML = '<div class="empty">No order yet.<br><br>' +
         '<button class="btn primary" data-nav="menu">Open the menu</button></div>';
       return;
     }
-    var idx = FLOW.indexOf(o.status);
-    var cancelled = o.status === "cancelled";
-    var steps = [
-      ["Order sent", "Table " + pad(o.table) + " · " + fmtTime(o.placedAt)],
-      ["Confirmed by the counter", o.eta ? "Ready in about " + o.eta + " minutes" : "Waiting for the counter"],
-      ["In the kitchen", "Your dishes are being cooked"],
-      ["Served at your table", "Enjoy"]
-    ];
-    var html =
-      '<div class="ohero"><div class="tick">' + (cancelled ? "✕" : "✓") + "</div>" +
-      "<h2>" + (cancelled ? "Order cancelled" : idx >= 3 ? "Served" : idx >= 1 ? "Confirmed" : "Sent to the kitchen") + "</h2>" +
-      '<p class="muted" style="margin:0;font-size:13.5px">' + esc(o.id) + " · Table " + pad(o.table) +
-      (o.name ? " · " + esc(o.name) : "") + "</p></div>";
+    var r = rest(), t = sessionTotals(x);
+    var closed = x.status === "closed";
+    var cooking = cookingRounds(x), waiting = waitingRounds(x);
 
-    if (o.msg) html += '<div class="note"><b>From the counter</b><p>' + esc(o.msg) + "</p></div>";
-    if (!cancelled) {
-      html += '<div class="track">' + steps.map(function (s, i) {
-        var cls = i < idx ? "done" : i === idx ? "now" : "todo";
-        return '<div class="tstep ' + cls + '"><div class="bul"><i></i><u></u></div>' +
-          '<div class="tx"><b>' + s[0] + "</b><small>" + esc(s[1]) + "</small></div></div>";
-      }).join("") + "</div>";
+    var icon = "&#9203;", head, sub;
+    if (closed) {
+      icon = "&#10003;";
+      head = x.autoClosed ? "Table closed" : "Bill settled";
+      sub = "Thank you. Please come again.";
+    } else if (cooking.length) {
+      head = "Round " + cooking[0].no + " arriving";
+      sub = 'in <b class="cd" data-cd="' + cooking[0].id + '">' + countdown(cooking[0].readyAt) + "</b>";
+    } else if (waiting.length) {
+      head = "Sent to the counter";
+      sub = "They are confirming how long it will take.";
+    } else if (!liveRounds(x).length) {
+      icon = "&#10005;";
+      head = "Nothing on the way";
+      sub = "The counter could not make what you ordered. Pick something else.";
+    } else {
+      icon = "&#10003;";
+      head = "Everything served";
+      sub = x.status === "billing" ? "Your bill is on its way." : "Enjoy your meal.";
     }
 
-    html += '<div class="card"><div class="hd">What you ordered</div>' +
-      o.lines.map(function (l) {
-        return '<div class="cline">' + markFor(l) + '<div class="nm">' + esc(l.name) + "</div>" +
-          '<div class="amt">' + l.qty + " × " + money(l.price) + "</div></div>";
-      }).join("") +
-      '<div class="bill"><div class="bline"><span>Item total</span><span>' + money(o.sub) + "</span></div>" +
-      '<div class="bline"><span>' + esc(rest().taxLabel) + "</span><span>" + money(o.tax) + "</span></div>" +
-      '<div class="bline total"><span>Total</span><span>' + money(o.total) + "</span></div>" +
+    var html = '<div class="ohero"><div class="tick' + (closed ? "" : " wait") + '">' + icon + "</div>" +
+      "<h2>" + head + "</h2>" +
+      '<p class="muted" style="margin:0;font-size:14.5px">' + sub + "</p>" +
+      '<p class="ohint">Table ' + pad(x.table) + (x.name ? " · " + esc(x.name) : "") +
+      " · " + x.rounds.length + (x.rounds.length === 1 ? " round" : " rounds") + "</p></div>";
+
+    if (x.status === "billing") {
+      html += '<div class="note"><b>Bill requested</b><p>Someone is bringing it to your table. ' +
+        "Changed your mind? You can still order more.</p></div>";
+    }
+
+    html += '<div class="rounds">' + x.rounds.slice().reverse().map(function (rd) {
+      var done = rd.status === "served" || rd.status === "cancelled";
+      var shut = S.shutRound[rd.id] === undefined ? done : S.shutRound[rd.id];
+      var when = rd.status === "placed"
+        ? "Sent at " + fmtTime(rd.placedAt) + " · waiting for the counter"
+        : rd.status === "cancelled"
+          ? "The counter could not make this"
+          : rd.status === "served"
+            ? "Served · ordered at " + fmtTime(rd.placedAt)
+            : 'Ready about ' + fmtTime(rd.readyAt) + ' · <b class="cd" data-cd="' + rd.id +
+              '">' + countdown(rd.readyAt) + "</b> to go";
+
+      var body = shut ? "" :
+        '<div class="rbody"><div class="rwhen">' + when + "</div>" +
+        rd.lines.map(function (l) {
+          return '<div class="cline">' + markFor(l) + '<div class="nm">' + esc(l.name) + "</div>" +
+            '<div class="amt">' + l.qty + " × " + money(l.price) + "</div></div>";
+        }).join("") +
+        (rd.note ? '<div class="rnote"><b>Your note:</b> ' + esc(rd.note) + "</div>" : "") +
+        (rd.msg ? '<div class="rnote from"><b>From the counter:</b> ' + esc(rd.msg) + "</div>" : "") +
+        "</div>";
+
+      return '<div class="rnd ' + rd.status + (shut ? " shut" : "") + '">' +
+        '<button class="rhd" data-rtoggle="' + rd.id + '" aria-expanded="' + !shut + '">' +
+        "<b>Round " + rd.no + "</b>" +
+        '<span class="pill ' + rd.status + '">' + RLABEL[rd.status] + "</span>" +
+        '<span class="q">' + qtyOf(rd) + (qtyOf(rd) === 1 ? " item" : " items") + "</span>" +
+        '<span class="amt">' + money(rd.sub) + "</span>" +
+        '<span class="chv"></span></button>' + body + "</div>";
+    }).join("") + "</div>";
+
+    html += '<div class="card"><div class="hd">' + (closed ? "Bill" : "Your running bill") + "</div>" +
+      '<div class="bill">' +
+      (liveRounds(x).length
+        ? liveRounds(x).map(function (rd) {
+            return '<div class="bline"><span>Round ' + rd.no + " · " + qtyOf(rd) +
+              (qtyOf(rd) === 1 ? " item" : " items") + "</span><span>" + money(rd.sub) +
+              "</span></div>";
+          }).join("")
+        : '<div class="bline"><span>Nothing confirmed yet</span><span>—</span></div>') +
+      '<div class="bline"><span>' + esc(r.taxLabel) + "</span><span>" + money(t.tax) + "</span></div>" +
+      '<div class="bline total"><span>' + (closed ? "Paid" : "Total so far") + "</span><span>" +
+      money(t.total) + "</span></div>" +
       '<div class="bline"><span>Payment</span><span>' +
-      (o.pay === "online" ? "Paid by UPI (demo)" : "At the counter") + "</span></div></div></div>";
+      (x.pay === "online" ? "Paid by UPI (demo)" : "At the counter") + "</span></div></div></div>";
 
-    if (o.note) html += '<div class="card"><div class="hd">Your note</div><div class="bill">' +
-      '<p style="margin:4px 0;font-size:14px">' + esc(o.note) + "</p></div></div>";
+    html += '<div class="ofoot">';
+    if (closed) {
+      html += '<button class="btn primary block" data-newsession="1">Start a new order</button>';
+    } else if (x.status === "billing") {
+      html += '<button class="btn primary block" data-reopen="' + x.id + '">Need something else?</button>';
+    } else {
+      html += '<button class="btn primary block" data-nav="menu">+ Add more items</button>' +
+        '<button class="btn ghost block" data-bill="' + x.id + '">Ask for the bill</button>';
+    }
+    html += "</div>";
 
-    html += '<div style="padding:4px 16px 30px"><button class="btn ghost block" data-nav="menu">Order something more</button></div>';
     $("#orderBody").innerHTML = html;
   }
+
   function fmtTime(ts) {
     var d = new Date(ts);
     return d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
@@ -584,55 +770,109 @@
   }
 
   function renderAdOrders() {
-    var list = myOrders().slice().reverse();
-    if (!list.length) {
-      $("#adminBody").innerHTML = '<div class="empty">No orders yet.<br>' +
-        "Switch to the guest view, send one, and it lands here.</div>";
+    pruneSessions();
+    var live = openSessions().slice().sort(function (a, b) {
+      return (b.lastAt || b.openedAt) - (a.lastAt || a.openedAt);
+    });
+    var done = mySessions().filter(function (x) { return x.status === "closed"; })
+      .sort(function (a, b) { return b.closedAt - a.closedAt; }).slice(0, 5);
+
+    if (!live.length && !done.length) {
+      $("#adminBody").innerHTML = '<div class="empty">No tables open.<br>' +
+        "Switch to the guest view, send an order, and the table opens here.</div>";
       return;
     }
-    $("#adminBody").innerHTML = list.map(function (o) {
-      var acts = "";
-      if (o.status === "placed") {
-        var picks = [10, 15, 20, 30];
-        var cur = S.etaPick[o.id] || suggestEta(o);
-        acts = '<div class="etarow">' + picks.map(function (p) {
-          return '<button class="etabtn" data-eta="' + o.id + ":" + p + '" aria-pressed="' +
-            (cur === p) + '">' + p + " min</button>";
-        }).join("") + "</div>" +
-          '<div style="padding:0 15px 12px"><input id="msg-' + o.id + '" type="text" data-msg="' + o.id +
-          '" value="' + esc(S.etaMsg[o.id] || "") + '" ' +
-          'placeholder="Message for the table (optional)" style="width:100%;background:var(--surface-2);' +
-          'border:1px solid var(--line);border-radius:12px;padding:11px 13px;color:var(--ink)"></div>' +
-          '<div class="okfoot"><span class="tot">' + money(o.total) + "</span>" +
-          '<button class="btn ghost" data-reject="' + o.id + '">Reject</button>' +
-          '<button class="btn primary" data-accept="' + o.id + '">Accept · ' + cur + " min</button></div>";
-      } else if (o.status === "accepted") {
-        acts = '<div class="okfoot"><span class="tot">' + money(o.total) + "</span>" +
-          '<button class="btn primary" data-step="' + o.id + ':preparing">Start cooking</button></div>';
-      } else if (o.status === "preparing") {
-        acts = '<div class="okfoot"><span class="tot">' + money(o.total) + "</span>" +
-          '<button class="btn primary" data-step="' + o.id + ':served">Mark served</button></div>';
-      } else {
-        acts = '<div class="okfoot"><span class="tot">' + money(o.total) + "</span>" +
-          '<span class="faint" style="font-size:12px">' +
-          (o.pay === "online" ? "Paid by UPI (demo)" : "Collect at the counter") + "</span></div>";
-      }
-      return '<div class="okcard' + (o.status === "placed" ? " new" : "") + '">' +
-        '<div class="okhead"><div class="tbadge"><small>TABLE</small><b>' + pad(o.table) + "</b></div>" +
-        '<div class="who"><b>' + esc(o.name || "Guest") + "</b><small>" +
-        (o.phone ? esc(o.phone) + " · " : "") + o.id + " · " + ago(o.placedAt) + "</small></div>" +
-        '<span class="pill ' + o.status + '">' + o.status + "</span></div>" +
-        '<div class="oklines">' + o.lines.map(function (l) {
+
+    var html = live.map(sessionCard).join("");
+    if (!live.length) html = '<div class="empty">No tables open right now.</div>';
+    if (done.length) {
+      html += '<div class="card"><div class="hd">Settled</div>' +
+        done.map(function (x) {
+          var t = sessionTotals(x);
+          return '<div class="srow"><div class="n">Table ' + pad(x.table) +
+            (x.name ? " · " + esc(x.name) : "") + "<small>" + x.rounds.length +
+            (x.rounds.length === 1 ? " round · " : " rounds · ") +
+            (x.autoClosed ? "closed automatically" : "settled " + ago(x.closedAt)) +
+            "</small></div><div style=\"font-weight:800\">" + money(t.total) + "</div></div>";
+        }).join("") + "</div>";
+    }
+    $("#adminBody").innerHTML = html + '<div style="height:24px"></div>';
+  }
+
+  /* One card per table, not per order: the rounds sit inside it and the bill
+     at the foot is the whole visit. */
+  function sessionCard(x) {
+    var t = sessionTotals(x);
+    var pending = waitingRounds(x).length;
+    var cooking = cookingRounds(x);
+    var pill = x.status === "billing"
+      ? '<span class="pill placed">Bill asked</span>'
+      : pending
+        ? '<span class="pill placed">' + pending + " new</span>"
+        : cooking.length
+          ? '<span class="pill accepted">Cooking</span>'
+          : liveRounds(x).length
+            ? '<span class="pill served">All served</span>'
+            : '<span class="pill cancelled">Nothing confirmed</span>';
+
+    var rounds = x.rounds.map(function (rd) {
+      return '<div class="rblk ' + rd.status + '">' +
+        '<div class="rbar"><b>Round ' + rd.no + "</b>" +
+        '<span class="pill ' + rd.status + '">' + RLABEL[rd.status] + "</span>" +
+        '<span class="t">' + (rd.status === "placed" ? ago(rd.placedAt) : fmtTime(rd.placedAt)) +
+        "</span></div>" +
+        '<div class="oklines">' + rd.lines.map(function (l) {
           return '<div class="okline"><span class="q">' + l.qty + "×</span>" +
             '<span class="n">' + markFor(l) + " " + esc(l.name) + "</span>" +
             '<span class="a">' + money(l.qty * l.price) + "</span></div>";
         }).join("") + "</div>" +
-        (o.note ? '<div class="oknote"><b>Note:</b> ' + esc(o.note) + "</div>" : "") +
-        (o.eta ? '<div class="oknote">Told the table: ready in ' + o.eta + " minutes" +
-          (o.msg ? " · “" + esc(o.msg) + "”" : "") + "</div>" : "") +
-        acts + "</div>";
-    }).join("") + '<div style="height:24px"></div>';
+        (rd.note ? '<div class="oknote"><b>Note:</b> ' + esc(rd.note) + "</div>" : "") +
+        (rd.eta ? '<div class="oknote">Told the table: ready in ' + rd.eta + " minutes" +
+          (rd.msg ? " · “" + esc(rd.msg) + "”" : "") + "</div>" : "") +
+        roundActions(x, rd) + "</div>";
+    }).join("");
+
+    var asking = S.askSettle === x.id;
+    var foot = '<div class="okfoot"><span class="tot">' + money(t.total) + "</span>" +
+      (asking
+        ? '<button class="btn ghost" data-settle="' + x.id + ':no">Keep open</button>' +
+          '<button class="btn primary" data-settle="' + x.id + ':yes">Confirm · free table ' +
+          pad(x.table) + "</button>"
+        : '<button class="btn ' + (x.status === "billing" ? "primary" : "ghost") +
+          '" data-settle="' + x.id + ':ask">Settle &amp; free table</button>') +
+      "</div>";
+
+    return '<div class="okcard' + (pending || x.status === "billing" ? " new" : "") + '">' +
+      '<div class="okhead"><div class="tbadge"><small>TABLE</small><b>' + pad(x.table) + "</b></div>" +
+      '<div class="who"><b>' + esc(x.name || "Guest") + "</b><small>" +
+      (x.phone ? esc(x.phone) + " · " : "") + "open " + ago(x.openedAt) + " · " +
+      x.rounds.length + (x.rounds.length === 1 ? " round" : " rounds") + "</small></div>" +
+      pill + "</div>" + rounds + foot + "</div>";
   }
+
+  function roundActions(x, rd) {
+    if (rd.status === "placed") {
+      var cur = S.etaPick[rd.id] || suggestEta(rd);
+      return '<div class="etarow">' + [10, 15, 20, 30].map(function (m) {
+        return '<button class="etabtn" data-eta="' + rd.id + ":" + m + '" aria-pressed="' +
+          (cur === m) + '">' + m + " min</button>";
+      }).join("") + "</div>" +
+        '<div class="msgrow"><input id="msg-' + rd.id + '" type="text" data-msg="' + rd.id +
+        '" value="' + esc(S.etaMsg[rd.id] || "") + '" placeholder="Message for the table (optional)"></div>' +
+        '<div class="ract"><button class="btn ghost" data-reject="' + rd.id + '">Reject</button>' +
+        '<button class="btn primary" data-accept="' + rd.id + '">Accept · ' + cur + " min</button></div>";
+    }
+    if (rd.status === "accepted") {
+      return '<div class="ract"><button class="btn primary" data-step="' + rd.id +
+        ':preparing">Start cooking</button></div>';
+    }
+    if (rd.status === "preparing") {
+      return '<div class="ract"><button class="btn primary" data-step="' + rd.id +
+        ':served">Mark served</button></div>';
+    }
+    return "";
+  }
+
   function suggestEta(o) {
     var mx = 0;
     o.lines.forEach(function (l) {
@@ -729,7 +969,8 @@
     var t = e.target.closest("[data-open],[data-add],[data-inc],[data-dec],[data-sinc],[data-sdec]," +
       "[data-sadd],[data-close],[data-nav],[data-jump],[data-diet],[data-cuisine],[data-pay]," +
       "[data-accept],[data-reject],[data-step],[data-eta],[data-avail],[data-switch],[data-reset],"+
-      "[data-kitchen],[data-photos]," +
+      "[data-kitchen],[data-photos],[data-rtoggle],[data-settle],[data-bill]," +
+      "[data-reopen],[data-newsession]," +
       "[data-tables]");
     if (!t) return;
     var d = t.dataset;
@@ -778,29 +1019,66 @@
       renderAdOrders(); return;
     }
     if (d.accept) {
-      var o = S.orders.filter(function (x) { return x.id === d.accept; })[0];
-      if (o) {
-        o.status = "accepted";
-        o.eta = S.etaPick[o.id] || suggestEta(o);
-        var mi = $("#msg-" + o.id);
-        o.msg = (mi ? mi.value : (S.etaMsg[o.id] || "")).trim();
-        delete S.etaMsg[o.id];
-        save(); toast("Table " + pad(o.table) + " told: " + o.eta + " min");
+      var h = roundById(d.accept);
+      if (h) {
+        h.r.status = "accepted";
+        h.r.eta = S.etaPick[h.r.id] || suggestEta(h.r);
+        h.r.acceptedAt = Date.now();
+        h.r.readyAt = h.r.acceptedAt + h.r.eta * 60000;
+        var mi = $("#msg-" + h.r.id);
+        h.r.msg = (mi ? mi.value : (S.etaMsg[h.r.id] || "")).trim();
+        S.etaMsg[h.r.id] = "";
+        stamp(h.s); save();
+        toast("Table " + pad(h.s.table) + " told: " + h.r.eta + " min");
         renderAdOrders();
       }
       return;
     }
     if (d.reject) {
-      var o2 = S.orders.filter(function (x) { return x.id === d.reject; })[0];
-      if (o2) { o2.status = "cancelled"; o2.msg = "Sorry, we cannot make this right now."; save(); renderAdOrders(); }
+      var h2 = roundById(d.reject);
+      if (h2) {
+        h2.r.status = "cancelled";
+        h2.r.msg = "Sorry, we cannot make this right now.";
+        stamp(h2.s); save(); renderAdOrders();
+      }
       return;
     }
     if (d.step) {
       var q = d.step.split(":");
-      var o3 = S.orders.filter(function (x) { return x.id === q[0]; })[0];
-      if (o3) { o3.status = q[1]; save(); renderAdOrders(); }
+      var h3 = roundById(q[0]);
+      if (h3) { h3.r.status = q[1]; stamp(h3.s); save(); renderAdOrders(); }
       return;
     }
+    if (d.rtoggle) {
+      var cur = S.shutRound[d.rtoggle];
+      var hr = roundById(d.rtoggle);
+      var shutNow = cur === undefined
+        ? (hr && (hr.r.status === "served" || hr.r.status === "cancelled"))
+        : cur;
+      S.shutRound[d.rtoggle] = !shutNow;
+      renderOrder(); return;
+    }
+    if (d.settle) {
+      var sp = d.settle.split(":"), sx = sessionById(sp[0]);
+      if (!sx) return;
+      if (sp[1] === "ask") { S.askSettle = sx.id; renderAdOrders(); return; }
+      if (sp[1] === "no") { S.askSettle = null; renderAdOrders(); return; }
+      sx.status = "closed"; sx.closedAt = Date.now(); sx.autoClosed = false;
+      S.askSettle = null; save();
+      toast("Table " + pad(sx.table) + " is free");
+      renderAdOrders(); return;
+    }
+    if (d.bill) {
+      var bx = sessionById(d.bill);
+      if (bx) { bx.status = "billing"; stamp(bx); save(); toast("The counter is bringing your bill"); renderOrder(); }
+      return;
+    }
+    if (d.reopen) {
+      var rx = sessionById(d.reopen);
+      if (rx) { rx.status = "open"; stamp(rx); save(); }
+      go("menu"); return;
+    }
+    if (d.newsession) { S.activeSession = null; save(); go("menu"); return; }
     if (d.avail) {
       var key = S.rid + "/" + d.avail;
       var cur = itemById(d.avail);
@@ -808,12 +1086,13 @@
       save(); renderAdMenu(); return;
     }
     if (d.switch) {
-      S.rid = d.switch; S.cart = {}; S.table = 1; S.activeOrder = null;
+      S.rid = d.switch; S.cart = {}; S.table = 1; S.activeSession = null;
       save(); clampTable(); render(); return;
     }
     if (d.tables) { S.adTab = "setup"; renderAdmin(); return; }
     if (d.reset) {
-      S.orders = []; S.overrides = {}; S.settings = {}; S.cart = {}; S.activeOrder = null;
+      S.sessions = []; S.overrides = {}; S.settings = {}; S.cart = {};
+      S.activeSession = null; S.askSettle = null; S.shutRound = {};
       save(); toast("Demo reset"); render(); return;
     }
   });
@@ -901,8 +1180,16 @@
   $$("#adTabs button").forEach(function (b) {
     b.addEventListener("click", function () { S.adTab = b.dataset.tab; renderAdmin(); });
   });
-  $("#demoGuest").addEventListener("click", function () { go(S.activeOrder ? "order" : "menu"); });
+  $("#demoGuest").addEventListener("click", function () { go(mySession() ? "order" : "menu"); });
   $("#demoAdmin").addEventListener("click", function () { S.adTab = "orders"; go("admin"); });
+  setInterval(function () {
+    if (view() !== "order") return;
+    $$("[data-cd]").forEach(function (el) {
+      var h = roundById(el.dataset.cd);
+      if (h) el.textContent = countdown(h.r.readyAt);
+    });
+  }, 1000);
+
   window.addEventListener("hashchange", render);
   window.addEventListener("storage", function (e) {
     if (e.key === LS) { load(); render(); }
