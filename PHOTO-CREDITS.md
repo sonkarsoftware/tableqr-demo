@@ -4,6 +4,10 @@ Every dish photo in this demo is a placeholder from Wikimedia Commons, resized t
 They stand in until the restaurant's own photos are shot. Check each licence before any
 public use; several are CC BY-SA and need the credit kept.
 
+The welcome photo, `hero.jpg`, was supplied by the owner of this repo and its source and
+licence are not recorded. It is published on a public site, so replace it with the
+restaurant's own photo, or one you hold the rights to, before this goes to a client.
+
 | File | Source file | Author | Licence |
 |---|---|---|---|
 | american-fried-rice.jpg | [American fried rice.jpg](https://commons.wikimedia.org/wiki/File:American_fried_rice.jpg) | Biyu Lau | CC BY 2.0 |
@@ -41,7 +45,7 @@ public use; several are CC BY-SA and need the credit kept.
 | garlic-bread.jpg | [Korean cream cheese garlic bread.jpg](https://commons.wikimedia.org/wiki/File:Korean_cream_cheese_garlic_bread.jpg) | Asecretfanfare | CC BY-SA 4.0 |
 | gyoza.jpg | [JP 日本 Japan 沖繩 OKINAWA 那霸 Naha 琉球新麺 通堂 Ryukyu Shinmen Tondo Orokuhonten 煎餃子 pan fried Gyoza dumpling January 2025 R12S 03.jpg](https://commons.wikimedia.org/wiki/File:JP_%E6%97%A5%E6%9C%AC_Japan_%E6%B2%96%E7%B9%A9_OKINAWA_%E9%82%A3%E9%9C%B8_Naha_%E7%90%89%E7%90%83%E6%96%B0%E9%BA%BA_%E9%80%9A%E5%A0%82_Ryukyu_Shinmen_Tondo_Orokuhonten_%E7%85%8E%E9%A4%83%E5%AD%90_pan_fried_Gyoza_dumpling_January_2025_R12S_03.jpg) | Naha Mama Pavilionz | CC0 |
 | hakka-noodles.jpg | [Vegetable Chow Mein in Shillong.jpg](https://commons.wikimedia.org/wiki/File:Vegetable_Chow_Mein_in_Shillong.jpg) | ANKAN | CC BY-SA 4.0 |
-| hero.jpg | [Restaurant room of Amantaka luxury Resort & Hotel in Luang Prabang Laos.jpg](https://commons.wikimedia.org/wiki/File:Restaurant_room_of_Amantaka_luxury_Resort_%26_Hotel_in_Luang_Prabang_Laos.jpg) | Basile Morin | CC BY-SA 4.0 |
+| hero.jpg | Supplied by the owner of this repo | &mdash; | Source and licence not recorded &mdash; replace with the restaurant's own photo before launch |
 | kfc-chicken.jpg | [Coop's fried chicken, jambalaya, gumbo, New Orleans 2014.jpg](https://commons.wikimedia.org/wiki/File:Coop%27s_fried_chicken,_jambalaya,_gumbo,_New_Orleans_2014.jpg) | Krista | CC BY 2.0 |
 | korean-wings.jpg | [Korean fried chicken 240206.jpg](https://commons.wikimedia.org/wiki/File:Korean_fried_chicken_240206.jpg) | Startandstar | CC0 |
 | kung-pao.jpg | [Kung Pao Chicken at Yujiayan Restaurant (20230510123120).jpg](https://commons.wikimedia.org/wiki/File:Kung_Pao_Chicken_at_Yujiayan_Restaurant_(20230510123120).jpg) | N509FZ | CC BY-SA 4.0 |
