@@ -12,14 +12,14 @@
 <body>
 <div class="shell">
 
-  <!-- demo control strip: not part of the guest app -->
-  <div class="demobar">
-    <span class="dot"></span>
-    <span class="lbl">Demo</span>
-    <span class="lbl" id="demoWhere"></span>
+  <!-- Staff strip. Drawn only for a signed-in counter or admin, so a guest who
+       scanned the table QR has no way into the restaurant's own screens. -->
+  <div class="staffbar" id="staffBar" hidden>
+    <span class="role" id="sbRole">COUNTER</span>
+    <span class="lbl" id="sbWhere"></span>
     <span class="spacer"></span>
-    <button class="lnk" id="demoGuest" aria-current="true">Guest</button>
-    <button class="lnk" id="demoAdmin">Owner</button>
+    <button class="lnk" id="sbBack" hidden>Back to counter</button>
+    <button class="lnk" id="sbOut">Sign out</button>
   </div>
 
   <!-- 1. scan landing -->
@@ -111,7 +111,22 @@
   <!-- 4. order status -->
   <section class="screen" id="scrOrder"><div id="orderBody"></div></section>
 
-  <!-- 5. owner / counter panel -->
+  <!-- 5. staff sign-in -->
+  <section class="screen" id="scrStaff">
+    <div class="pinwrap">
+      <div class="pincard">
+        <div class="pinbrand" id="pinName">Gupshup</div>
+        <h2>Staff sign-in</h2>
+        <p class="muted">This screen is not reachable from a table QR code.</p>
+        <div class="pindots" id="pinDots"></div>
+        <div class="pinpad" id="pinPad"></div>
+        <p class="pinerr" id="pinErr" hidden>That PIN is not recognised</p>
+        <div class="pinhint" id="pinHint"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. owner / counter panel -->
   <section class="screen" id="scrAdmin">
     <div class="adminbar">
       <div class="hd">

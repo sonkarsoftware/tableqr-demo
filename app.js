@@ -15,7 +15,8 @@
 
   var S = {
     rid: "gupshup", table: 5, guest: { name: "", phone: "" },
-    cart: {}, sessions: [], overrides: {}, settings: {},
+    cart: {}, sessions: [], overrides: {}, settings: {}, custom: {},
+    staff: null, asGuest: false, pin: "",
     pay: "counter", note: "",
     fVeg: false, fNon: false, cuisine: "all", q: "",
     adTab: "orders", activeSession: null, etaPick: {}, etaMsg: {},
@@ -27,7 +28,8 @@
     try {
       localStorage.setItem(LS, JSON.stringify({
         rid: S.rid, table: S.table, guest: S.guest, cart: S.cart, sessions: S.sessions,
-        overrides: S.overrides, settings: S.settings, activeSession: S.activeSession, note: S.note
+        overrides: S.overrides, settings: S.settings, activeSession: S.activeSession,
+        note: S.note, custom: S.custom, staff: S.staff, asGuest: S.asGuest
       }));
     } catch (e) { /* private mode: the demo still works, it just forgets */ }
   }
@@ -36,7 +38,8 @@
       var raw = localStorage.getItem(LS);
       if (!raw) return;
       var d = JSON.parse(raw);
-      ["rid", "table", "guest", "cart", "sessions", "overrides", "settings", "activeSession", "note"]
+      ["rid", "table", "guest", "cart", "sessions", "overrides", "settings", "activeSession",
+        "note", "custom", "staff", "asGuest"]
         .forEach(function (k) { if (d[k] !== undefined && d[k] !== null) S[k] = d[k]; });
     } catch (e) { /* ignore a corrupt or blocked store */ }
   }
@@ -156,7 +159,8 @@
   }
 
   /* ---------------- chrome ---------------- */
-  var VIEWS = { start: "scrStart", menu: "scrMenu", cart: "scrCart", order: "scrOrder", admin: "scrAdmin" };
+  var VIEWS = { start: "scrStart", menu: "scrMenu", cart: "scrCart", order: "scrOrder",
+    staff: "scrStaff", admin: "scrAdmin" };
   function view() {
     var h = (location.hash || "").replace("#", "");
     return VIEWS[h] ? h : "start";
@@ -179,19 +183,99 @@
   /* ---------------- render: router ---------------- */
   function render() {
     var v = view();
+    // the counter's screens exist only for someone who signed in
+    if (v === "admin" && !S.staff) { go("staff"); return; }
+    if (v === "staff" && S.staff) { go("admin"); return; }
+    if (v === "admin" && S.staff.role !== "admin" && S.adTab !== "orders") S.adTab = "orders";
+
     Object.keys(VIEWS).forEach(function (k) {
       $("#" + VIEWS[k]).classList.toggle("on", k === v);
     });
-    $("#demoGuest").setAttribute("aria-current", v === "admin" ? "false" : "true");
-    $("#demoAdmin").setAttribute("aria-current", v === "admin" ? "true" : "false");
+    renderChrome(v);
     document.documentElement.style.setProperty("--accent", rest().accent);
     document.documentElement.style.setProperty("--accent-deep", rest().accentDeep);
     if (v === "start") renderStart();
     if (v === "menu") renderMenu();
     if (v === "cart") renderCart();
     if (v === "order") renderOrder();
+    if (v === "staff") renderStaff();
     if (v === "admin") renderAdmin();
     renderCartBar(v);
+  }
+
+  /* ---------------- roles ----------------
+     Guest: arrives on a table QR, sees the menu and their own table. There is
+     no control anywhere on those screens that leads to the restaurant's side.
+     Counter: signs in with a PIN, works the orders, and can open any table to
+     see exactly what that guest sees.
+     Admin: the same plus the menu, the table QR codes and the setup. */
+  function renderChrome(v) {
+    var bar = $("#staffBar");
+    bar.hidden = !S.staff;
+    document.body.classList.toggle("staff", !!S.staff);
+    document.body.classList.toggle("asguest", !!(S.staff && S.asGuest));
+    if (!S.staff) return;
+    $("#sbRole").textContent = S.staff.role === "admin" ? "ADMIN" : "COUNTER";
+    $("#sbWhere").textContent = S.asGuest
+      ? "Table " + pad(S.table) + " · seeing what the guest sees"
+      : rest().name + " · " + (S.staff.role === "admin" ? "owner" : "counter");
+    bar.classList.toggle("warn", !!S.asGuest);
+    $("#sbBack").hidden = !S.asGuest;
+  }
+
+  function staffAccounts() { return rest().staff || []; }
+
+  function renderStaff() {
+    $("#pinName").textContent = rest().name;
+    $("#pinDots").innerHTML = [0, 1, 2, 3].map(function (i) {
+      return '<i class="' + (i < S.pin.length ? "on" : "") + '"></i>';
+    }).join("");
+    var keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "del"];
+    $("#pinPad").innerHTML = keys.map(function (k) {
+      if (!k) return "<span></span>";
+      if (k === "del") return '<button class="pk del" data-pin="del" aria-label="Delete">&#9003;</button>';
+      return '<button class="pk" data-pin="' + k + '">' + k + "</button>";
+    }).join("");
+    $("#pinHint").innerHTML = "Demo PINs &mdash; " + staffAccounts().map(function (a) {
+      return esc(a.name) + " <b>" + esc(a.pin) + "</b>";
+    }).join(" &middot; ");
+  }
+
+  function pinKey(k) {
+    $("#pinErr").hidden = true;
+    if (k === "del") S.pin = S.pin.slice(0, -1);
+    else if (S.pin.length < 4) S.pin += k;
+    renderStaff();
+    if (S.pin.length !== 4) return;
+    var who = staffAccounts().filter(function (a) { return a.pin === S.pin; })[0];
+    if (!who) {
+      $("#pinErr").hidden = false;
+      $("#pinDots").classList.add("bad");
+      setTimeout(function () { $("#pinDots").classList.remove("bad"); S.pin = ""; renderStaff(); }, 450);
+      return;
+    }
+    S.staff = { role: who.role, name: who.name, at: Date.now() };
+    S.pin = ""; S.asGuest = false; S.adTab = "orders";
+    save(); toast("Signed in as " + who.name); go("admin");
+  }
+
+  function signOut() {
+    S.staff = null; S.asGuest = false; S.pin = "";
+    save(); go("staff");
+  }
+
+  // staff stepping into a table: same screens the guest has, same table
+  function openTableAs(t) {
+    S.table = t;
+    S.asGuest = true;
+    S.cart = {};
+    var x = sessionAt(t);
+    S.activeSession = x ? x.id : null;
+    save();
+    go(x ? "order" : "menu");
+  }
+  function backToCounter() {
+    S.asGuest = false; save(); S.adTab = "orders"; go("admin");
   }
 
   function renderCartBar(v) {
@@ -759,14 +843,35 @@
   /* ---------------- 5. owner panel ---------------- */
   function renderAdmin() {
     var r = rest();
-    $("#adName").textContent = r.name + " · counter";
+    var admin = S.staff && S.staff.role === "admin";
+    // the guard again, here where the work happens: a hidden tab is not a lock
+    if (!admin && S.adTab !== "orders") S.adTab = "orders";
+    $("#adName").textContent = r.name + " · " + (admin ? "owner" : "counter");
     $$("#adTabs button").forEach(function (b) {
+      // the counter works orders; the menu, the QR codes and the setup are the
+      // owner's, so they are not even drawn for a counter sign-in
+      b.hidden = !admin && b.dataset.tab !== "orders";
       b.setAttribute("aria-selected", String(b.dataset.tab === S.adTab));
     });
     if (S.adTab === "orders") return renderAdOrders();
     if (S.adTab === "menu") return renderAdMenu();
     if (S.adTab === "qr") return renderAdQR();
     renderAdSetup();
+  }
+
+  /* The counter can step into any table, not only the ones that have ordered:
+     a guest may be asking about a dish, or the staff may be taking the order
+     on their own tablet. */
+  function tableStrip() {
+    var n = rest().tableCount, out = "";
+    for (var t = 1; t <= n; t++) {
+      var x = sessionAt(t);
+      var cls = x ? (waitingRounds(x).length ? "new" : "busy") : "free";
+      out += '<button class="tchip ' + cls + '" data-table="' + t + '">' +
+        "<b>" + pad(t) + "</b><i>" + (x ? money(sessionTotals(x).total) : "free") + "</i></button>";
+    }
+    return '<div class="tstrip"><div class="th">Tables &mdash; tap one to see what that ' +
+      "guest sees</div><div class=\"row\">" + out + "</div></div>";
   }
 
   function renderAdOrders() {
@@ -778,13 +883,13 @@
       .sort(function (a, b) { return b.closedAt - a.closedAt; }).slice(0, 5);
 
     if (!live.length && !done.length) {
-      $("#adminBody").innerHTML = '<div class="empty">No tables open.<br>' +
-        "Switch to the guest view, send an order, and the table opens here.</div>";
+      $("#adminBody").innerHTML = tableStrip() + '<div class="empty">No tables open.<br>' +
+        "Open a table above, send an order, and it lands here.</div>";
       return;
     }
 
-    var html = live.map(sessionCard).join("");
-    if (!live.length) html = '<div class="empty">No tables open right now.</div>';
+    var html = tableStrip() + live.map(sessionCard).join("");
+    if (!live.length) html = tableStrip() + '<div class="empty">No tables open right now.</div>';
     if (done.length) {
       html += '<div class="card"><div class="hd">Settled</div>' +
         done.map(function (x) {
@@ -834,6 +939,7 @@
 
     var asking = S.askSettle === x.id;
     var foot = '<div class="okfoot"><span class="tot">' + money(t.total) + "</span>" +
+      '<button class="btn ghost" data-table="' + x.table + '">Open table view</button>' +
       (asking
         ? '<button class="btn ghost" data-settle="' + x.id + ':no">Keep open</button>' +
           '<button class="btn primary" data-settle="' + x.id + ':yes">Confirm · free table ' +
@@ -923,10 +1029,12 @@
       } catch (e) { img = '<div style="padding:30px;color:#999;font-size:11px">QR</div>'; }
       html += '<div class="qrcard"><div class="ttl">' + esc(r.name) + "</div>" +
         '<div class="sb">Scan to order</div>' + img +
-        '<div class="tb">TABLE ' + pad(t) + "</div></div>";
+        '<div class="tb">TABLE ' + pad(t) + "</div>" +
+        '<button class="qropen" data-table="' + t + '">Open this table</button></div>';
     }
     html += "</div>" +
-      '<div class="urlline">Each code opens<br><b>' + esc(base) + "?r=" + esc(r.id) + "&amp;t=3</b></div>" +
+      '<div class="urlline">Each code opens<br><b>' + esc(base) + "?r=" + esc(r.id) + "&amp;t=3</b>" +
+      "<br><br>Staff sign in at<br><b>" + esc(base) + "#staff</b>, never from a table code.</div>" +
       '<div style="padding:0 16px 30px"><button class="btn ghost block" data-tables="1">' +
       "Change how many tables</button></div>";
     $("#adminBody").innerHTML = html;
@@ -945,14 +1053,6 @@
       '<div class="srow"><div class="n">Online payment<small>Let guests pay by UPI before confirming</small></div>' +
       '<button class="sw" data-set-toggle="onlinePayment" aria-pressed="' + !!r.onlinePayment + '"></button></div>' +
       "</div>" +
-      '<div class="card"><div class="hd">Other restaurants on this account</div>' +
-      RESTAURANTS.map(function (x) {
-        return '<div class="srow"><div class="n">' + esc(x.legalName) + "<small>" +
-          x.items.length + " dishes · " + x.tableCount + " tables</small></div>" +
-          (x.id === S.rid ? '<span class="pill served">Open</span>'
-            : '<button class="btn ghost" style="padding:8px 12px;font-size:12.5px" data-switch="' +
-              x.id + '">Switch</button>') + "</div>";
-      }).join("") + "</div>" +
       '<div class="card"><div class="hd">Demo</div>' +
       '<div style="padding:13px 15px"><button class="btn ghost block" data-reset="1">' +
       "Clear all demo orders and edits</button></div></div>" +
@@ -968,9 +1068,9 @@
   document.addEventListener("click", function (e) {
     var t = e.target.closest("[data-open],[data-add],[data-inc],[data-dec],[data-sinc],[data-sdec]," +
       "[data-sadd],[data-close],[data-nav],[data-jump],[data-diet],[data-cuisine],[data-pay]," +
-      "[data-accept],[data-reject],[data-step],[data-eta],[data-avail],[data-switch],[data-reset],"+
+      "[data-accept],[data-reject],[data-step],[data-eta],[data-avail],[data-reset],"+
       "[data-kitchen],[data-photos],[data-rtoggle],[data-settle],[data-bill]," +
-      "[data-reopen],[data-newsession]," +
+      "[data-reopen],[data-newsession],[data-pin],[data-table]," +
       "[data-tables]");
     if (!t) return;
     var d = t.dataset;
@@ -1079,15 +1179,14 @@
       go("menu"); return;
     }
     if (d.newsession) { S.activeSession = null; save(); go("menu"); return; }
+
+    if (d.pin) { pinKey(d.pin); return; }
+    if (d.table) { openTableAs(Number(d.table)); return; }
     if (d.avail) {
       var key = S.rid + "/" + d.avail;
       var cur = itemById(d.avail);
       S.overrides[key] = Object.assign({}, S.overrides[key], { available: !(cur.available !== false) });
       save(); renderAdMenu(); return;
-    }
-    if (d.switch) {
-      S.rid = d.switch; S.cart = {}; S.table = 1; S.activeSession = null;
-      save(); clampTable(); render(); return;
     }
     if (d.tables) { S.adTab = "setup"; renderAdmin(); return; }
     if (d.reset) {
@@ -1180,8 +1279,8 @@
   $$("#adTabs button").forEach(function (b) {
     b.addEventListener("click", function () { S.adTab = b.dataset.tab; renderAdmin(); });
   });
-  $("#demoGuest").addEventListener("click", function () { go(mySession() ? "order" : "menu"); });
-  $("#demoAdmin").addEventListener("click", function () { S.adTab = "orders"; go("admin"); });
+  $("#sbOut").addEventListener("click", signOut);
+  $("#sbBack").addEventListener("click", backToCounter);
   setInterval(function () {
     if (view() !== "order") return;
     $$("[data-cd]").forEach(function (el) {
@@ -1201,8 +1300,6 @@
   function clampTable() {
     var n = rest().tableCount;
     if (!(S.table >= 1) || S.table > n) S.table = 1;
-    var w = $("#demoWhere");
-    if (w) w.textContent = rest().name + " · Table " + pad(S.table);
   }
 
   load();

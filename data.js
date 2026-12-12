@@ -252,6 +252,12 @@ const RESTAURANTS = [
     accentDeep: "#C8923B",
     categories: GUPSHUP_CATEGORIES,
     items: buildItems(GUPSHUP_ITEMS, GUPSHUP_CATEGORIES),
+    /* Demo sign-in only. A real build checks these on the server and never
+       ships a PIN in a file the browser can read. */
+    staff: [
+      { role: "counter", name: "Counter", pin: "1234" },
+      { role: "admin", name: "Owner / admin", pin: "9999" },
+    ],
   },
   {
     id: "brew",
@@ -271,6 +277,10 @@ const RESTAURANTS = [
     accentDeep: "#5E9C79",
     categories: BREW_CATEGORIES,
     items: buildItems(BREW_ITEMS, BREW_CATEGORIES),
+    staff: [
+      { role: "counter", name: "Counter", pin: "1234" },
+      { role: "admin", name: "Owner / admin", pin: "9999" },
+    ],
   },
 ];
 
