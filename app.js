@@ -1261,7 +1261,6 @@
       '<div class="hint" style="margin:11px 15px">This is what a guest reads at the ' +
       "bottom of the table card, and how anyone who wants the same software finds you.</div>" +
       brow("name", "Business name", "", b.name) +
-      brow("line", "What you do", "Three or four words", b.line) +
       brow("site", "Website", "No https:// needed", b.site) +
       '<div class="brandpv">' + brandStrip() + "</div>" +
       "</div>" +
@@ -1277,7 +1276,6 @@
     var b = brand();
     if (!b.name && !b.site) return "";
     return '<div class="qrbrand"><b>' + esc(b.name) + "</b>" +
-      (b.line ? "<i>" + esc(b.line) + "</i>" : "") +
       (b.site ? "<span>" + esc(b.site) + "</span>" : "") + "</div>";
   }
 

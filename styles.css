@@ -605,8 +605,6 @@ h1,h2,h3,h4{font-family:var(--font-display);margin:0;text-wrap:balance;letter-sp
   background:var(--surface-2);border:1px solid var(--line);flex:none}
 .qrbrand{margin-top:9px;padding-top:8px;border-top:1px solid #DDD;line-height:1.35}
 .qrbrand b{display:block;font-size:9.5px;font-weight:800;color:#111;letter-spacing:.01em}
-.qrbrand i{display:block;font-style:normal;font-size:8px;color:#777;letter-spacing:.04em;
-  text-transform:uppercase}
 .qrbrand span{display:block;font-size:8.5px;color:#444;font-weight:600;word-break:break-all}
 .brandpv{margin:4px 15px 14px;background:#fff;border-radius:12px;padding:10px 12px}
 .brandpv .qrbrand{margin-top:0;padding-top:0;border-top:0}
@@ -625,7 +623,6 @@ h1,h2,h3,h4{font-family:var(--font-display);margin:0;text-wrap:balance;letter-sp
 .qbcard .tb{margin-top:12px;font-size:15px;font-weight:800;color:#111;letter-spacing:.12em}
 .qbcard .qrbrand{margin-top:12px;padding-top:11px}
 .qbcard .qrbrand b{font-size:12px}
-.qbcard .qrbrand i{font-size:9.5px}
 .qbcard .qrbrand span{font-size:11px}
 .qbx{position:absolute;top:16px;right:16px;width:40px;height:40px;border-radius:50%;
   background:rgba(255,255,255,.12);color:#fff;font-size:15px;z-index:2}

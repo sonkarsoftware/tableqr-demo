@@ -79,7 +79,6 @@ changed from Setup without touching the file:
 const BRAND = {
   name: "Sonkar Software & Services",
   site: "sonkarsoftware.github.io",
-  line: "Custom web software",
 };
 ```
 
