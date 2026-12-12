@@ -250,9 +250,19 @@ h1,h2,h3,h4{font-family:var(--font-display);margin:0;text-wrap:balance;letter-sp
 .scrim.on{display:block}
 .sheet{position:fixed;left:50%;transform:translateX(-50%);bottom:0;z-index:71;
   width:min(var(--app-max),100%);background:var(--surface);border:1px solid var(--line);
-  border-radius:22px 22px 0 0;max-height:88%;overflow-y:auto;display:none;box-shadow:var(--shadow)}
+  border-radius:22px 22px 0 0;max-height:88%;overflow-y:auto;overscroll-behavior:contain;
+  display:none;box-shadow:var(--shadow)}
 .sheet.on{display:block}
-.sheet .grab{width:38px;height:4px;border-radius:99px;background:var(--surface-3);margin:9px auto 0}
+.sheet .grab{position:sticky;top:0;z-index:3;display:flex;flex-direction:column;align-items:center;
+  gap:6px;width:100%;padding:9px 0 9px;background:var(--surface);border-radius:22px 22px 0 0;
+  cursor:pointer;touch-action:none}
+.sheet .grab .bar{width:38px;height:4px;border-radius:99px;background:var(--surface-3);
+  transition:background .14s,width .14s}
+.sheet .grab .chev{width:9px;height:9px;margin-top:-1px;border-right:2px solid var(--ink-faint);
+  border-bottom:2px solid var(--ink-faint);transform:rotate(45deg);transition:border-color .14s}
+.sheet .grab:hover .bar,.sheet .grab:active .bar{background:var(--accent);width:46px}
+.sheet .grab:hover .chev,.sheet .grab:active .chev{border-color:var(--accent)}
+.sheet.dragging{transition:none}
 .sheet img.big{width:100%;height:210px;object-fit:cover}
 .sheet .body{padding:16px}
 .sheet h2{font-size:22px;margin:8px 0 6px}

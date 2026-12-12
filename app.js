@@ -381,8 +381,65 @@
     wireGallery(it);
   }
   function closeSheet() {
-    $("#sheet").classList.remove("on");
+    var sheet = $("#sheet");
+    Array.prototype.forEach.call(sheet.querySelectorAll("video"), function (v) { v.pause(); });
+    sheet.classList.remove("on", "dragging");
+    sheet.style.transform = "";
     $("#scrim").classList.remove("on");
+  }
+
+  /* The sheet closes three ways: the handle at the top, a flick down on it, or
+     a tap on the dimmed background. The drag only starts when the sheet is
+     scrolled to the top, so reading a long dish still scrolls normally. */
+  function wireSheetClose() {
+    var sheet = $("#sheet"), start = null, dy = 0;
+
+    function begin(y, el) {
+      if (sheet.scrollTop > 0) return;
+      if (el && el.closest && el.closest(".track")) return; // the photo strip swipes sideways
+      start = y; dy = 0;
+    }
+    function move(y) {
+      if (start === null) return;
+      dy = y - start;
+      if (dy <= 0) { sheet.style.transform = ""; return; }
+      sheet.classList.add("dragging");
+      sheet.style.transform = "translateX(-50%) translateY(" + dy + "px)";
+    }
+    function end() {
+      if (start === null) return;
+      var far = dy > 90;
+      start = null;
+      sheet.classList.remove("dragging");
+      sheet.style.transform = "";
+      if (far) closeSheet();
+    }
+
+    sheet.addEventListener("touchstart", function (e) {
+      begin(e.touches[0].clientY, e.target);
+    }, { passive: true });
+    sheet.addEventListener("touchmove", function (e) {
+      move(e.touches[0].clientY);
+    }, { passive: true });
+    sheet.addEventListener("touchend", end);
+    sheet.addEventListener("touchcancel", end);
+
+    // the handle also drags with a mouse, for anyone looking on a laptop
+    $("#sheetGrab").addEventListener("mousedown", function (e) {
+      e.preventDefault(); begin(e.clientY, null);
+      function mm(ev) { move(ev.clientY); }
+      function mu() {
+        document.removeEventListener("mousemove", mm);
+        document.removeEventListener("mouseup", mu);
+        end();
+      }
+      document.addEventListener("mousemove", mm);
+      document.addEventListener("mouseup", mu);
+    });
+    $("#sheetGrab").addEventListener("click", function () {
+      if (dy > 6) return; // that was a drag, not a tap
+      closeSheet();
+    });
   }
 
   /* ---------------- 3. cart ---------------- */
@@ -797,6 +854,7 @@
   });
 
   $("#scrim").addEventListener("click", closeSheet);
+  wireSheetClose();
   $("#goMenu").addEventListener("click", function () {
     S.guest.name = $("#inName").value.trim();
     S.guest.phone = $("#inPhone").value.trim();
