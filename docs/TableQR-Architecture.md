@@ -605,10 +605,15 @@ cannot assume that, because they are what *establishes* it:
 | `login_challenge` by id | sign-in, step 2 | an id only the server ever gave out |
 | `user_session` by the cookie's hash | every authenticated request | 32 random bytes |
 
-Leave the ordinary policy in charge of those four and they return **nothing** —
-`app.restaurant_ids` is not set yet, the policy fails closed, and so nobody can
-sign in and no guest can scan a card. **This is the one place where the rule in
-section 1 has to be bootstrapped, and it has to be done deliberately.**
+Three of them need a policy of their own. `login_challenge` does not: it carries
+no `restaurant_id`, so it never had a tenant policy to be refused by, and it is
+reachable only by an id the server itself issued moments earlier.
+
+Leave the ordinary policy in charge of the other three and they return
+**nothing** — `app.restaurant_ids` is not set yet, the policy fails closed, and
+so nobody can sign in and no guest can scan a card. **This is the one place
+where the rule in section 1 has to be bootstrapped, and it has to be done
+deliberately.**
 
 Switching RLS off for those tables is the wrong answer: `app_user` and
 `user_session` are exactly where a cross-tenant bug would do the most damage.
@@ -635,7 +640,8 @@ Four rules, and they are what stop this becoming the hole in the middle:
    transaction with `app.restaurant_ids` set. Never write business data in a
    transaction that has the bootstrap flag set.
 3. **A different flag value per lookup** — `'login'`, `'session'`,
-   `'qr-token'`, `'challenge'` — so each policy opens exactly one table.
+   `'qr-token'` — so each policy opens exactly one table. One lookup's flag is
+   not a master key, and a test says so.
 4. **An ArchUnit test**: only `common/tenant` and `auth/` may mention
    `app.bootstrap` at all. Anywhere else, the build fails.
 
