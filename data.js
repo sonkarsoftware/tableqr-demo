@@ -242,7 +242,7 @@ const RESTAURANTS = [
     legalName: "Sonkar Kitchen & Cafe",
     tagline: "Fresh from our kitchen",
     address: "Station Road, Bhadohi, Uttar Pradesh",
-    phone: "+91 00000 00000",
+    phone: "+91 81150 43815",
     hero: "images/hero.jpg",
     currency: "₹",
     taxPercent: 5,
@@ -258,7 +258,7 @@ const RESTAURANTS = [
        ships a PIN in a file the browser can read. */
     staff: [
       { role: "counter", name: "Counter", pin: "1234" },
-      { role: "admin", name: "Admin", pin: "9999" },
+      { role: "admin", name: "Admin", pin: "6789" },
     ],
   },
   {
@@ -281,7 +281,7 @@ const RESTAURANTS = [
     items: buildItems(BREW_ITEMS, BREW_CATEGORIES),
     staff: [
       { role: "counter", name: "Counter", pin: "1234" },
-      { role: "admin", name: "Admin", pin: "9999" },
+      { role: "admin", name: "Admin", pin: "6789" },
     ],
   },
 ];
