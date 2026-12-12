@@ -786,6 +786,14 @@ h1,h2,h3,h4{font-family:var(--font-display);margin:0;text-wrap:balance;letter-sp
 .kline.on .ktick .n{color:var(--ink-faint);text-decoration:line-through}
 .kline.on .ktick .q{color:var(--ink-faint)}
 
+/* The cook knows a dish has run out before anyone else, so the cook says so.
+   Small and quiet: it sits beside every line but is pressed once a service. */
+.koff{flex:none;align-self:center;width:40px;height:32px;border-radius:9px;
+  background:var(--surface-2);border:1px solid var(--line);color:var(--ink-faint);
+  font-weight:700;font-size:12px;letter-spacing:.03em}
+.koff:hover{color:var(--crit);border-color:rgba(219,97,85,.5)}
+.koff.is{background:rgba(219,97,85,.16);border-color:rgba(219,97,85,.45);color:var(--crit)}
+
 .knote{margin:3px 14px 0;padding:11px 12px;border-radius:11px;
   background:rgba(232,182,90,.1);border:1px solid rgba(232,182,90,.25);
   font-size:14.5px;color:var(--ink)}

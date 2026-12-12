@@ -1061,6 +1061,16 @@
       '<div style="height:28px"></div>';
   }
 
+  /* "86" is what a kitchen says for we have run out, but it is American slang
+     and would stop a cook here dead. The word is the point: the cook knows
+     first, and one tap greys the dish out on every table's phone. */
+  function kOffBtn(id) {
+    var it = itemById(id), off = it && it.available === false;
+    return '<button class="koff' + (off ? " is" : "") + '" data-avail="' + esc(id) +
+      '" title="' + (off ? "Put it back on the menu" : "Finished for today") + '">' +
+      (off ? "Off" : "Out") + "</button>";
+  }
+
   function kdsCard(t) {
     var x = t.s, rd = t.r, done = rd.status === "ready";
     /* readyAt is the time the counter promised the table. Past it and the card
@@ -1076,6 +1086,7 @@
         '<span class="bx"></span>' +
         '<span class="q">' + l.qty + "\u00d7</span>" +
         '<span class="n">' + markFor(l) + " " + esc(l.name) + "</span></button>" +
+        (l.id ? kOffBtn(l.id) : "") +
         "</div>";
     }).join("");
 
@@ -1974,7 +1985,7 @@
       S.overrides[key] = Object.assign({}, S.overrides[key], { available: on });
       save();
       toast(cur.name + (on ? " is back on" : " is off for today"));
-      renderAdMenu(); return;
+      renderAdmin(); return;
     }
     if (d.tables) { S.adTab = "setup"; renderAdmin(); return; }
     if (d.reset) {
