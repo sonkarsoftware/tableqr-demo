@@ -50,15 +50,29 @@
     var ov = S.settings[r.id] || {};
     return Object.assign({}, r, ov);
   }
-  function items() {
+  /* The printed menu is rest().items. On top of it the admin may add dishes of
+     their own (S.custom) and edit or hide any dish (S.overrides). Hiding rather
+     than erasing keeps old orders readable: a bill from last week still shows
+     the dish that was taken off the menu this morning. */
+  function baseItems() {
     var r = rest();
-    return r.items.map(function (it) {
+    return r.items.concat(S.custom[r.id] || []);
+  }
+  function allItems() {
+    var r = rest();
+    return baseItems().map(function (it) {
       var o = S.overrides[r.id + "/" + it.id] || {};
       return Object.assign({}, it, o);
     });
   }
+  function items() {
+    return allItems().filter(function (it) { return !it.hidden; });
+  }
   function itemById(id) {
-    return items().filter(function (i) { return i.id === id; })[0];
+    return allItems().filter(function (i) { return i.id === id; })[0];
+  }
+  function isCustom(id) {
+    return (S.custom[S.rid] || []).some(function (it) { return it.id === id; });
   }
   function money(n) {
     return rest().currency + Number(n).toLocaleString("en-IN");
@@ -397,9 +411,14 @@
       return TAG_LABEL[t] ? '<span class="tag ' + t + '">' + TAG_LABEL[t] + "</span>" : "";
     }).join("");
   }
+  function picFor(it) {
+    return it.img
+      ? '<img loading="lazy" src="' + it.img + '" alt="' + esc(it.name) + '">'
+      : '<span class="noimg big">' + esc((it.name || "?").charAt(0)) + "</span>";
+  }
   function railCard(it) {
     return '<button class="railcard" data-open="' + it.id + '">' +
-      '<img loading="lazy" src="' + it.img + '" alt="' + esc(it.name) + '">' +
+      picFor(it) +
       '<div class="b"><div class="tagrow">' + markFor(it) + "</div>" +
       '<div class="nm">' + esc(it.name) + "</div>" +
       '<div class="pr">' + money(it.price) + "</div></div></button>";
@@ -419,8 +438,8 @@
       '<div class="pr">' + money(it.price) + "</div>" +
       '<div class="ds">' + esc(it.desc) + "</div></button>" +
       '<div class="pic"><button class="shot" data-photos="' + it.id + '" aria-label="See photos of ' +
-      esc(it.name) + '"><img loading="lazy" src="' + it.img + '" alt="' + esc(it.name) + '">' +
-      (it.media.length > 1
+      esc(it.name) + '">' + picFor(it) +
+      ((it.media || []).length > 1
         ? '<span class="n"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M9 3 7.2 5H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9Zm3 5a6 6 0 1 1 0 12 6 6 0 0 1 0-12Zm0 2.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z\"/></svg>' + it.media.length + "</span>"
         : "") +
       '</button><div class="act">' + act + "</div></div></div>";
@@ -466,6 +485,10 @@
   }
 
   function galleryHTML(it) {
+    if (!it.media || !it.media.length) {
+      return '<div class="gal none"><span class="noimg big">' +
+        esc((it.name || "?").charAt(0)) + "</span></div>";
+    }
     var slides = it.media.map(function (m) { return slideHTML(m, it.name, "slide"); }).join("");
     var dots = it.media.length > 1
       ? '<div class="dots" id="galDots">' + it.media.map(function (m, i) {
@@ -491,6 +514,7 @@
   }
 
   function openLightbox(it, idx) {
+    if (!it.media || !it.media.length) return false;
     LB.media = it.media;
     var box = $("#lightbox"), track = $("#lbTrack");
     track.innerHTML = it.media.map(function (m) {
@@ -505,6 +529,7 @@
       $("#lbNext").disabled = i >= it.media.length - 1;
     });
     $("#lbPrev").hidden = $("#lbNext").hidden = it.media.length < 2;
+    return true;
   }
 
   function closeLightbox() {
@@ -993,23 +1018,137 @@
     return found ? found.id : "";
   }
 
+  function thumbFor(it, cls) {
+    return it.img
+      ? '<img loading="lazy" class="' + cls + '" src="' + it.img + '" alt="">'
+      : '<span class="noimg ' + cls + '">' + esc((it.name || "?").charAt(0)) + "</span>";
+  }
+
   function renderAdMenu() {
     var r = rest();
-    var html = '<div class="hint">Change a price or mark a dish finished. The guest menu updates ' +
-      "at once &mdash; no app update, no reprint.</div>";
+    var gone = allItems().filter(function (it) { return it.hidden; });
+    var html = '<div class="hint">Add a dish, change one, or take one off the menu. ' +
+      "The guest menu follows at once &mdash; no app update, no reprint.</div>" +
+      '<div class="mtools"><button class="btn primary" data-newdish="1">+ Add a dish</button>' +
+      '<span class="faint">' + items().length + " on the menu" +
+      (gone.length ? " · " + gone.length + " taken off" : "") + "</span></div>";
+
     r.categories.forEach(function (c) {
       var list = items().filter(function (i) { return i.cat === c.id; });
+      if (!list.length) return;
       html += '<div class="card"><div class="hd">' + esc(c.name) + "</div>" +
         list.map(function (it) {
-          return '<div class="mrow"><img loading="lazy" src="' + it.img + '" alt="">' +
+          return '<div class="mrow">' + thumbFor(it, "th") +
             '<div class="n">' + esc(it.name) + "<small>" + (it.veg ? "Veg" : "Non-veg") +
-            " · ~" + it.prep + " min</small></div>" +
+            " · ~" + it.prep + " min" + (isCustom(it.id) ? " · added here" : "") + "</small></div>" +
             '<input type="number" value="' + it.price + '" data-price="' + it.id + '" aria-label="Price">' +
             '<button class="sw" data-avail="' + it.id + '" aria-pressed="' + (it.available !== false) +
-            '" aria-label="Available"></button></div>';
+            '" aria-label="Available today"></button>' +
+            '<button class="edit" data-edit="' + it.id + '" aria-label="Edit ' + esc(it.name) +
+            '">Edit</button></div>';
         }).join("") + "</div>";
     });
+
+    if (gone.length) {
+      html += '<div class="card"><div class="hd">Taken off the menu</div>' +
+        '<div class="hint" style="margin:11px 15px">Old bills still show these dishes. ' +
+        "Put one back whenever you want.</div>" +
+        gone.map(function (it) {
+          return '<div class="mrow">' + thumbFor(it, "th") +
+            '<div class="n">' + esc(it.name) + "<small>" + money(it.price) + "</small></div>" +
+            '<button class="edit" data-restore="' + it.id + '">Put back</button></div>';
+        }).join("") + "</div>";
+    }
+
     $("#adminBody").innerHTML = html + '<div style="height:24px"></div>';
+  }
+
+  /* One dish, one form. A dish that came with the menu is never erased: it is
+     hidden, so every bill that already names it still reads correctly. */
+  function openEditor(id) {
+    var r = rest();
+    var it = id ? itemById(id) : null;
+    var mine = id ? isCustom(id) : true;
+    var cats = r.categories.map(function (c) {
+      return '<option value="' + c.id + '"' +
+        (it && it.cat === c.id ? " selected" : "") + ">" + esc(c.name) + "</option>";
+    }).join("");
+
+    $("#sheetBody").innerHTML =
+      '<div class="edform"><h2>' + (it ? "Edit dish" : "Add a dish") + "</h2>" +
+      '<label class="field"><span>Name</span><input id="edName" type="text" value="' +
+      esc(it ? it.name : "") + '" placeholder="Veg Momos"></label>' +
+      '<div class="two">' +
+      '<label class="field"><span>Price</span><input id="edPrice" type="number" min="0" value="' +
+      (it ? it.price : 0) + '"></label>' +
+      '<label class="field"><span>Kitchen time (min)</span><input id="edPrep" type="number" min="1" value="' +
+      (it ? it.prep : 10) + '"></label></div>' +
+      '<div class="two">' +
+      '<label class="field"><span>Category</span><select id="edCat">' + cats + "</select></label>" +
+      '<label class="field"><span>Food type</span><select id="edVeg">' +
+      '<option value="veg"' + (!it || it.veg ? " selected" : "") + ">Veg</option>" +
+      '<option value="non"' + (it && !it.veg ? " selected" : "") + ">Non-veg</option>" +
+      "</select></label></div>" +
+      '<label class="field"><span>Description</span><textarea id="edDesc" rows="2" ' +
+      'placeholder="What is in it, in one line">' + esc(it ? it.desc : "") + "</textarea></label>" +
+      '<label class="field"><span>Photo <i class="opt">file in images/ or a link</i></span>' +
+      '<input id="edImg" type="text" value="' + esc(it ? it.img : "") +
+      '" placeholder="images/veg-momos.jpg"></label>' +
+      '<div class="swrow"><div>On the menu today<small>Turn off when the kitchen runs out</small></div>' +
+      '<button class="sw" id="edAvail" aria-pressed="' + (!it || it.available !== false) + '"></button></div>' +
+      "</div>" +
+      '<div class="sheetfoot">' +
+      (it ? '<button class="btn ghost" data-deldish="' + id + '">' +
+        (mine ? "Delete" : "Take off") + "</button>" : "") +
+      '<button class="btn primary" style="flex:1" data-savedish="' + (id || "") + '">' +
+      (it ? "Save changes" : "Add to the menu") + "</button></div>";
+
+    $("#sheet").classList.add("on");
+    $("#scrim").classList.add("on");
+  }
+
+  function saveDish(id) {
+    var r = rest();
+    var it = id ? itemById(id) : null;
+    var v = {
+      name: $("#edName").value.trim(),
+      price: Math.max(0, Number($("#edPrice").value) || 0),
+      prep: Math.max(1, Number($("#edPrep").value) || 10),
+      desc: $("#edDesc").value.trim(),
+      cat: $("#edCat").value,
+      veg: $("#edVeg").value === "veg",
+      img: $("#edImg").value.trim(),
+      available: $("#edAvail").getAttribute("aria-pressed") === "true",
+      hidden: false
+    };
+    if (!v.name) { toast("Give the dish a name"); return; }
+    var cat = r.categories.filter(function (c) { return c.id === v.cat; })[0];
+    v.cuisine = cat ? cat.cuisine : "snacks";
+    // leave the photo strip alone unless the picture itself changed
+    v.media = it && v.img === it.img ? it.media
+      : v.img ? [{ src: v.img, video: false }] : [];
+
+    if (id) {
+      S.overrides[r.id + "/" + id] = Object.assign({}, S.overrides[r.id + "/" + id], v);
+    } else {
+      var nid = "x" + Date.now().toString(36);
+      S.custom[r.id] = (S.custom[r.id] || []).concat([
+        Object.assign({ id: nid, tags: ["n"], order: 999 }, v)
+      ]);
+    }
+    save(); closeSheet(); toast(id ? "Dish updated" : "Added to the menu");
+    renderAdMenu();
+  }
+
+  function removeDish(id) {
+    var r = rest();
+    if (isCustom(id)) {
+      S.custom[r.id] = (S.custom[r.id] || []).filter(function (it) { return it.id !== id; });
+    } else {
+      S.overrides[r.id + "/" + id] =
+        Object.assign({}, S.overrides[r.id + "/" + id], { hidden: true });
+    }
+    save(); closeSheet(); toast("Off the menu"); renderAdMenu();
   }
 
   function renderAdQR() {
@@ -1070,7 +1209,8 @@
       "[data-sadd],[data-close],[data-nav],[data-jump],[data-diet],[data-cuisine],[data-pay]," +
       "[data-accept],[data-reject],[data-step],[data-eta],[data-avail],[data-reset],"+
       "[data-kitchen],[data-photos],[data-rtoggle],[data-settle],[data-bill]," +
-      "[data-reopen],[data-newsession],[data-pin],[data-table]," +
+      "[data-reopen],[data-newsession],[data-pin],[data-table],[data-edit]," +
+      "[data-newdish],[data-savedish],[data-deldish],[data-restore]," +
       "[data-tables]");
     if (!t) return;
     var d = t.dataset;
@@ -1078,7 +1218,7 @@
     if (d.open) { openSheet(d.open); return; }
     if (d.photos) {
       var pit = itemById(d.photos);
-      if (pit) openLightbox(pit, 0);
+      if (pit && !openLightbox(pit, 0)) openSheet(pit.id); // no photos yet: open the dish
       return;
     }
     if (d.close) { closeSheet(); return; }
@@ -1182,6 +1322,15 @@
 
     if (d.pin) { pinKey(d.pin); return; }
     if (d.table) { openTableAs(Number(d.table)); return; }
+    if (d.newdish) { openEditor(null); return; }
+    if (d.edit) { openEditor(d.edit); return; }
+    if (d.savedish !== undefined) { saveDish(d.savedish || null); return; }
+    if (d.deldish) { removeDish(d.deldish); return; }
+    if (d.restore) {
+      var rk = S.rid + "/" + d.restore;
+      S.overrides[rk] = Object.assign({}, S.overrides[rk], { hidden: false });
+      save(); toast("Back on the menu"); renderAdMenu(); return;
+    }
     if (d.avail) {
       var key = S.rid + "/" + d.avail;
       var cur = itemById(d.avail);
@@ -1194,6 +1343,12 @@
       S.activeSession = null; S.askSettle = null; S.shutRound = {};
       save(); toast("Demo reset"); render(); return;
     }
+  });
+
+  document.addEventListener("click", function (e) {
+    var sw = e.target.closest("#edAvail");
+    if (!sw) return;
+    sw.setAttribute("aria-pressed", String(sw.getAttribute("aria-pressed") !== "true"));
   });
 
   function kitchenOpen(on) {
