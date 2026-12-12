@@ -284,4 +284,12 @@ const RESTAURANTS = [
   },
 ];
 
+/* Printed on every table QR card, so whoever picks one up knows who built it.
+   Change it here, or from Setup if you are handing the demo to someone. */
+const BRAND = {
+  name: "Sonkar Software & Services",
+  site: "sonkarsoftware.github.io",
+  line: "Custom web software",
+};
+
 const TAG_LABEL = { b: "Bestseller", c: "Chef's pick", s: "Spicy", n: "New" };

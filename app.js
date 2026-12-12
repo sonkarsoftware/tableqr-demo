@@ -15,7 +15,7 @@
 
   var S = {
     rid: "gupshup", table: 5, guest: { name: "", phone: "" },
-    cart: {}, sessions: [], overrides: {}, settings: {}, custom: {},
+    cart: {}, sessions: [], overrides: {}, settings: {}, custom: {}, brand: {},
     staff: null, asGuest: false, pin: "",
     pay: "counter", note: "",
     fVeg: false, fNon: false, cuisine: "all", q: "",
@@ -29,7 +29,7 @@
       localStorage.setItem(LS, JSON.stringify({
         rid: S.rid, table: S.table, guest: S.guest, cart: S.cart, sessions: S.sessions,
         overrides: S.overrides, settings: S.settings, activeSession: S.activeSession,
-        note: S.note, custom: S.custom, staff: S.staff, asGuest: S.asGuest
+        note: S.note, custom: S.custom, staff: S.staff, asGuest: S.asGuest, brand: S.brand
       }));
     } catch (e) { /* private mode: the demo still works, it just forgets */ }
   }
@@ -39,12 +39,13 @@
       if (!raw) return;
       var d = JSON.parse(raw);
       ["rid", "table", "guest", "cart", "sessions", "overrides", "settings", "activeSession",
-        "note", "custom", "staff", "asGuest"]
+        "note", "custom", "staff", "asGuest", "brand"]
         .forEach(function (k) { if (d[k] !== undefined && d[k] !== null) S[k] = d[k]; });
     } catch (e) { /* ignore a corrupt or blocked store */ }
   }
 
   /* ---------------- model ---------------- */
+  function brand() { return Object.assign({}, BRAND, S.brand || {}); }
   function rest() {
     var r = RESTAURANTS.filter(function (x) { return x.id === S.rid; })[0] || RESTAURANTS[0];
     var ov = S.settings[r.id] || {};
@@ -1179,28 +1180,81 @@
     $("#adminBody").innerHTML = html;
   }
 
+  /* Everything a guest reads is typed here, so the same build can be shown to
+     the next restaurant without a trace of the last one. */
+  function trow(key, label, hint, value, attr) {
+    return '<label class="srow col"><div class="n">' + esc(label) +
+      (hint ? "<small>" + esc(hint) + "</small>" : "") + "</div>" +
+      '<input type="text" data-sets="' + key + '" value="' + esc(value || "") +
+      '"' + (attr || "") + "></label>";
+  }
+  function brow(key, label, hint, value) {
+    return '<label class="srow col"><div class="n">' + esc(label) +
+      (hint ? "<small>" + esc(hint) + "</small>" : "") + "</div>" +
+      '<input type="text" data-setb="' + key + '" value="' + esc(value || "") + '"></label>';
+  }
+  function nrow(key, label, hint, value, min) {
+    return '<label class="srow"><div class="n">' + esc(label) +
+      (hint ? "<small>" + esc(hint) + "</small>" : "") + "</div>" +
+      '<input type="number" data-set="' + key + '" data-min="' + min + '" value="' + value + '"></label>';
+  }
+
   function renderAdSetup() {
-    var r = rest();
+    var r = rest(), b = brand();
     $("#adminBody").innerHTML =
-      '<div class="card"><div class="hd">This restaurant</div>' +
-      srow("Name", r.legalName) + srow("Address", r.address) + srow("Phone", r.phone) +
-      srow("Open", r.openHours) +
-      '<div class="srow"><div class="n">Tax on the bill<small>Shown to the guest at checkout</small></div>' +
-      '<input type="number" value="' + r.taxPercent + '" data-set="taxPercent" aria-label="Tax percent"></div>' +
-      '<div class="srow"><div class="n">Tables<small>One QR per table</small></div>' +
-      '<input type="number" value="' + r.tableCount + '" data-set="tableCount" aria-label="Tables"></div>' +
-      '<div class="srow"><div class="n">Online payment<small>Let guests pay by UPI before confirming</small></div>' +
-      '<button class="sw" data-set-toggle="onlinePayment" aria-pressed="' + !!r.onlinePayment + '"></button></div>' +
+      '<div class="hint">Type over anything here and the guest screens follow at ' +
+      "once. Nothing is tied to the restaurant this demo was built for.</div>" +
+
+      '<div class="card"><div class="hd">The restaurant</div>' +
+      trow("name", "Short name", "In the app bar and the QR cards", r.name) +
+      trow("legalName", "Full name", "On the welcome screen and the bill", r.legalName) +
+      trow("tagline", "Tagline", "One line under the name", r.tagline) +
+      trow("address", "Address", "", r.address) +
+      trow("phone", "Phone", "", r.phone) +
+      trow("openHours", "Open hours", "e.g. 11:00 am - 11:00 pm", r.openHours) +
       "</div>" +
+
+      '<div class="card"><div class="hd">Bill and tables</div>' +
+      trow("currency", "Currency symbol", "", r.currency) +
+      nrow("taxPercent", "Tax on the bill", "Percent added at checkout", r.taxPercent, 0) +
+      trow("taxLabel", "Tax label", "How it reads on the bill", r.taxLabel) +
+      nrow("tableCount", "Tables", "One QR code per table", r.tableCount, 1) +
+      '<div class="srow"><div class="n">Online payment<small>Off by default. Turn on only ' +
+      "when a real gateway is connected.</small></div>" +
+      '<button class="sw" data-set-toggle="onlinePayment" aria-pressed="' + !!r.onlinePayment +
+      '"></button></div>' +
+      "</div>" +
+
+      '<div class="card"><div class="hd">Look</div>' +
+      trow("hero", "Welcome photo", "A file in images/ or a link", r.hero) +
+      '<div class="srow"><div class="n">Accent colour<small>Buttons, prices, highlights</small></div>' +
+      '<input class="col" type="color" data-sets="accent" value="' + esc(r.accent) + '"></div>' +
+      '<div class="srow"><div class="n">Deeper accent<small>Gradients and pressed buttons</small></div>' +
+      '<input class="col" type="color" data-sets="accentDeep" value="' + esc(r.accentDeep) + '"></div>' +
+      "</div>" +
+
+      '<div class="card"><div class="hd">Your brand on the printed cards</div>' +
+      '<div class="hint" style="margin:11px 15px">This is what a guest reads at the ' +
+      "bottom of the table card, and how anyone who wants the same software finds you.</div>" +
+      brow("name", "Business name", "", b.name) +
+      brow("line", "What you do", "Three or four words", b.line) +
+      brow("site", "Website", "No https:// needed", b.site) +
+      '<div class="brandpv">' + brandStrip() + "</div>" +
+      "</div>" +
+
       '<div class="card"><div class="hd">Demo</div>' +
       '<div style="padding:13px 15px"><button class="btn ghost block" data-reset="1">' +
       "Clear all demo orders and edits</button></div></div>" +
       '<div class="foot">Photographs in this demo are stock images used as placeholders.<br>' +
-      "Your own dish photos replace them before launch.</div>";
+      "The restaurant's own dish photos replace them before launch.</div>";
   }
-  function srow(k, v) {
-    return '<div class="srow"><div class="n">' + esc(k) + '</div><div class="faint" ' +
-      'style="font-size:12.5px;text-align:right;max-width:58%">' + esc(v) + "</div></div>";
+
+  function brandStrip() {
+    var b = brand();
+    if (!b.name && !b.site) return "";
+    return '<div class="qrbrand"><b>' + esc(b.name) + "</b>" +
+      (b.line ? "<i>" + esc(b.line) + "</i>" : "") +
+      (b.site ? "<span>" + esc(b.site) + "</span>" : "") + "</div>";
   }
 
   /* ---------------- events ---------------- */
@@ -1339,8 +1393,8 @@
     }
     if (d.tables) { S.adTab = "setup"; renderAdmin(); return; }
     if (d.reset) {
-      S.sessions = []; S.overrides = {}; S.settings = {}; S.cart = {};
-      S.activeSession = null; S.askSettle = null; S.shutRound = {};
+      S.sessions = []; S.overrides = {}; S.settings = {}; S.cart = {}; S.custom = {};
+      S.brand = {}; S.activeSession = null; S.askSettle = null; S.shutRound = {};
       save(); toast("Demo reset"); render(); return;
     }
   });
@@ -1375,9 +1429,31 @@
     }
     if (t.dataset.set) {
       var r = rest();
+      var min = Number(t.dataset.min || 1);
       S.settings[r.id] = Object.assign({}, S.settings[r.id]);
-      S.settings[r.id][t.dataset.set] = Math.max(1, Number(t.value) || 1);
+      S.settings[r.id][t.dataset.set] = Math.max(min, Number(t.value) || 0);
       save(); clampTable(); toast("Saved");
+      return;
+    }
+    if (t.dataset.sets) {
+      var r2 = rest(), k = t.dataset.sets;
+      S.settings[r2.id] = Object.assign({}, S.settings[r2.id]);
+      S.settings[r2.id][k] = t.value.trim();
+      save();
+      if (k === "accent" || k === "accentDeep") {
+        document.documentElement.style.setProperty(
+          k === "accent" ? "--accent" : "--accent-deep", t.value);
+      }
+      if (k === "name") $("#adName").textContent = t.value.trim() + " · " +
+        (S.staff && S.staff.role === "admin" ? "owner" : "counter");
+      toast("Saved");
+      return;
+    }
+    if (t.dataset.setb) {
+      S.brand = Object.assign({}, S.brand);
+      S.brand[t.dataset.setb] = t.value.trim();
+      save(); toast("Saved");
+      renderAdSetup();
       return;
     }
     if (t.id === "inNote") { S.note = t.value; save(); }
