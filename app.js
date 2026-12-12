@@ -228,7 +228,7 @@
     // the counter's screens exist only for someone who signed in
     if (v === "admin" && !S.staff) { go("staff"); return; }
     if (v === "staff" && S.staff) { go("admin"); return; }
-    if (v === "admin" && S.staff.role !== "admin" && !COUNTER_TABS[S.adTab]) S.adTab = "orders";
+    if (v === "admin" && !myTabs()[S.adTab]) S.adTab = homeTab();
 
     Object.keys(VIEWS).forEach(function (k) {
       $("#" + VIEWS[k]).classList.toggle("on", k === v);
@@ -248,9 +248,16 @@
   /* ---------------- roles ----------------
      Guest: arrives on a table QR, sees the menu and their own table. There is
      no control anywhere on those screens that leads to the restaurant's side.
-     Counter: signs in with a PIN, works the orders, and can open any table to
-     see exactly what that guest sees.
-     Admin: the same plus the menu, the table QR codes and the setup. */
+     Counter: signs in with a PIN, works the orders and the settled bills, and
+     can open any table to see exactly what that guest sees.
+     Admin: sets the place up — the menu, the table QR codes, the setup. The
+     floor is not their job, so the orders board is not on their screen. */
+  var ROLE_TABS = {
+    counter: { orders: 1, settled: 1 },
+    admin: { menu: 1, qr: 1, setup: 1 },
+  };
+  function myTabs() { return ROLE_TABS[S.staff && S.staff.role] || ROLE_TABS.counter; }
+  function homeTab() { return S.staff && S.staff.role === "admin" ? "menu" : "orders"; }
   function renderChrome(v) {
     var bar = $("#staffBar");
     bar.hidden = !S.staff;
@@ -260,7 +267,7 @@
     $("#sbRole").textContent = S.staff.role === "admin" ? "ADMIN" : "COUNTER";
     $("#sbWhere").textContent = S.asGuest
       ? "Table " + pad(S.table) + " · seeing what the guest sees"
-      : rest().name + " · " + (S.staff.role === "admin" ? "owner" : "counter");
+      : rest().name + " · " + (S.staff.role === "admin" ? "admin" : "counter");
     bar.classList.toggle("warn", !!S.asGuest);
     $("#sbBack").hidden = !S.asGuest;
   }
@@ -297,7 +304,7 @@
       return;
     }
     S.staff = { role: who.role, name: who.name, at: Date.now() };
-    S.pin = ""; S.asGuest = false; S.adTab = "orders";
+    S.pin = ""; S.asGuest = false; S.adTab = homeTab();
     save(); toast("Signed in as " + who.name); go("admin");
   }
 
@@ -317,7 +324,7 @@
     go(x ? "order" : "menu");
   }
   function backToCounter() {
-    S.asGuest = false; save(); S.adTab = "orders"; go("admin");
+    S.asGuest = false; save(); if (!myTabs()[S.adTab]) S.adTab = homeTab(); go("admin");
   }
 
   function renderCartBar(v) {
@@ -914,20 +921,16 @@
   }
 
   /* ---------------- 5. owner panel ---------------- */
-  /* The counter runs the floor: live tables and the bills already paid. The
-     menu, the QR sheet and the setup stay with the owner. */
-  var COUNTER_TABS = { orders: 1, settled: 1 };
 
   function renderAdmin() {
     var r = rest();
     var admin = S.staff && S.staff.role === "admin";
     // the guard again, here where the work happens: a hidden tab is not a lock
-    if (!admin && !COUNTER_TABS[S.adTab]) S.adTab = "orders";
-    $("#adName").textContent = r.name + " · " + (admin ? "owner" : "counter");
+    if (!myTabs()[S.adTab]) S.adTab = homeTab();
+    $("#adName").textContent = r.name + " · " + (admin ? "admin" : "counter");
     $$("#adTabs button").forEach(function (b) {
-      // the counter works orders; the menu, the QR codes and the setup are the
-      // owner's, so they are not even drawn for a counter sign-in
-      b.hidden = !admin && !COUNTER_TABS[b.dataset.tab];
+      // a tab nobody in this role uses is not drawn at all
+      b.hidden = !myTabs()[b.dataset.tab];
       b.setAttribute("aria-selected", String(b.dataset.tab === S.adTab));
     });
     if (S.adTab === "orders") return renderAdOrders();
@@ -1540,7 +1543,7 @@
         document.documentElement.style.setProperty("--accent", fresh.accent);
         document.documentElement.style.setProperty("--accent-deep", fresh.accentDeep);
         $("#adName").textContent = fresh.name + " \u00b7 " +
-          (S.staff && S.staff.role === "admin" ? "owner" : "counter");
+          (S.staff && S.staff.role === "admin" ? "admin" : "counter");
         renderChrome("admin"); // the bar at the top carries the name too
         toast("Setup is back to default");
       }
@@ -1659,7 +1662,7 @@
           k === "accent" ? "--accent" : "--accent-deep", t.value);
       }
       if (k === "name") $("#adName").textContent = t.value.trim() + " · " +
-        (S.staff && S.staff.role === "admin" ? "owner" : "counter");
+        (S.staff && S.staff.role === "admin" ? "admin" : "counter");
       toast("Saved");
       return;
     }
