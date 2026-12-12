@@ -19,7 +19,7 @@ restaurant and table.
 | File | What it holds |
 |---|---|
 | `data.js` | Every restaurant, category and dish. **This is the only file you edit to change a menu.** |
-| `app.js` | Screens, cart, order flow, owner panel |
+| `app.js` | Screens, roles, cart, order flow, counter and admin panels |
 | `styles.css` | One dark theme, driven by tokens in `:root` |
 | `vendor/qrcode.js` | QR encoder (MIT, Kazuhiko Arase) |
 | `images/` | 70 placeholder dish photos, 560×420 |
@@ -56,6 +56,48 @@ well under 200 KB:
 ffmpeg -i clip-from-phone.mp4 -t 3 -vf "scale=560:420:force_original_aspect_ratio=increase,crop=560:420" -c:v libx264 -crf 31 -an dish.mp4
 ```
 
+## Who can do what
+
+Three roles, three different doors.
+
+| Role | How they get in | What they see |
+|---|---|---|
+| **Guest** | the table QR, `?r=gupshup&t=3` | the menu, their cart, their own table's bill. Nothing on any of those screens leads to the restaurant's side. |
+| **Counter** | `#staff`, PIN `1234` | the Orders board, and any table opened as that guest sees it. No menu, no QR codes, no setup. |
+| **Admin / owner** | `#staff`, PIN `9999` | all of the above plus the menu (add, edit, take off, put back), the table QR sheet and the setup. |
+
+The guest never authenticates and never can: a scan is the whole of their
+identity, and the table number is in the QR. Typing `#admin` by hand lands on
+the PIN screen, and the tab guard runs again inside `renderAdmin`, because a
+hidden button is not a lock.
+
+**Seeing what a guest sees.** From Orders, the table strip at the top opens any
+table — free or busy — as that table's guest, with an amber bar across the top
+so nobody forgets which side they are on. Staff can order for the table from
+there, which is how a waiter takes an order on their own tablet. *Back to
+counter* returns.
+
+**Changing the menu.** Dishes the restaurant typed in are theirs to delete.
+Dishes that came with the menu are *taken off* rather than erased, so a bill
+from last week still reads correctly; they come back with one tap from the
+**Taken off the menu** card. A dish with no photo yet shows its initial instead
+of a broken frame.
+
+**Screen sizes.** The counter and the admin screens widen to about 1140px on a
+laptop and lay the table cards out in columns; the guest screens stay at phone
+width even when staff are previewing them, because that is what the guest has.
+
+### What a real build does differently
+
+- The PINs here sit in `data.js`, which any browser can read. Real sign-in is
+  checked on the server, with one account per person, not one per role.
+- Every price change, rejected round and settled table should be written to an
+  audit trail with who did it. The demo keeps no history.
+- Staff devices stay signed in; the token belongs to the device, and the owner
+  can sign a lost tablet out from anywhere.
+- Roles belong on the server too. Hiding a tab stops an honest mistake, not
+  someone with the developer console open.
+
 ## How one table works: sessions and rounds
 
 A guest orders more than once. The kitchen needs separate tickets for each trip; the
@@ -88,6 +130,7 @@ count, tax and categories. The app picks it up with no other change.
 ## What is faked in this build
 
 - No backend. Orders do not reach another device; the owner panel reads the same browser.
+- Staff sign-in is a PIN in `data.js`, for showing the three roles apart. It is not security.
 - Table sessions live in this one browser too, so two real phones at the same table
   would not share a bill yet. The server does that in the real build.
 - "Pay now by UPI" records the choice only. No payment gateway.
