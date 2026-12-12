@@ -256,8 +256,12 @@
       '<div class="nm">' + esc(it.name) + "</div>" +
       '<div class="pr">' + money(it.price) + "</div>" +
       '<div class="ds">' + esc(it.desc) + "</div></button>" +
-      '<div class="pic"><img loading="lazy" src="' + it.img + '" alt="' + esc(it.name) + '">' +
-      '<div class="act">' + act + "</div></div></div>";
+      '<div class="pic"><button class="shot" data-photos="' + it.id + '" aria-label="See photos of ' +
+      esc(it.name) + '"><img loading="lazy" src="' + it.img + '" alt="' + esc(it.name) + '">' +
+      (it.media.length > 1
+        ? '<span class="n"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M9 3 7.2 5H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9Zm3 5a6 6 0 1 1 0 12 6 6 0 0 1 0-12Zm0 2.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z\"/></svg>' + it.media.length + "</span>"
+        : "") +
+      '</button><div class="act">' + act + "</div></div></div>";
   }
 
   /* ---------------- dish sheet ---------------- */
@@ -725,12 +729,17 @@
     var t = e.target.closest("[data-open],[data-add],[data-inc],[data-dec],[data-sinc],[data-sdec]," +
       "[data-sadd],[data-close],[data-nav],[data-jump],[data-diet],[data-cuisine],[data-pay]," +
       "[data-accept],[data-reject],[data-step],[data-eta],[data-avail],[data-switch],[data-reset],"+
-      "[data-kitchen]," +
+      "[data-kitchen],[data-photos]," +
       "[data-tables]");
     if (!t) return;
     var d = t.dataset;
 
     if (d.open) { openSheet(d.open); return; }
+    if (d.photos) {
+      var pit = itemById(d.photos);
+      if (pit) openLightbox(pit, 0);
+      return;
+    }
     if (d.close) { closeSheet(); return; }
     if (d.add) { S.cart[d.add] = 1; save(); toast("Added"); rerenderLight(); return; }
     if (d.inc) { S.cart[d.inc] = (S.cart[d.inc] || 0) + 1; save(); rerenderLight(); return; }
