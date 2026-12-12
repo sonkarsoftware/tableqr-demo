@@ -175,6 +175,7 @@ The rules:
 | More dishes while the last round is still **Waiting** | They fold into that round. Nothing has reached the kitchen yet, so the counter still sees one ticket to accept. |
 | More dishes after the counter **accepted** | A new round. The accepted one is never touched. |
 | Counter screen | One card per table, rounds stacked inside it, every line editable, one running total at the foot. |
+| Dish photos | Drag them onto the editor, or tap to choose. Up to six, longest side 1000px, JPEG. The first is the one on the menu row. |
 | Guest screen | One page: every round with its own countdown, then the single running bill. |
 | Guest taps **Ask for the bill** | The session goes to `billing`. The table can still order — the button becomes *Need something else?* and reopens it. |
 | **Settle & free table** | Session closes. The next scan of that QR starts a fresh session with a fresh bill, which is how the next guests are told apart. |
@@ -190,6 +191,8 @@ count, tax and categories. The app picks it up with no other change.
 ## What is faked in this build
 
 - No backend. Orders do not reach another device; the owner panel reads the same browser.
+- Dish photos dropped into the editor are shrunk in the browser and kept in localStorage,
+  which holds about 5 MB in all. Enough for a demo; a real build uploads them to the server.
 - Setup is saved per browser, not per restaurant. Change the accent colour on a phone and
   the laptop still shows the old one, because each device keeps its own copy. In the real
   build these live on the server and every device sees the same settings at once.

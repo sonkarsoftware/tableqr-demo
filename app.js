@@ -20,7 +20,8 @@
     pay: "counter", note: "",
     fVeg: false, fNon: false, cuisine: "all", q: "",
     adTab: "orders", activeSession: null, etaPick: {}, etaMsg: {},
-    shutRound: {}, askSettle: null, askVoid: null, openBill: {}, askDefaults: false
+    shutRound: {}, askSettle: null, askVoid: null, openBill: {}, askDefaults: false,
+    edMedia: []
   };
 
   /* ---------------- storage ---------------- */
@@ -31,7 +32,10 @@
         overrides: S.overrides, settings: S.settings, activeSession: S.activeSession,
         note: S.note, custom: S.custom, staff: S.staff, asGuest: S.asGuest, brand: S.brand
       }));
-    } catch (e) { /* private mode: the demo still works, it just forgets */ }
+      return true;
+    } catch (e) {
+      return false; // private mode, or the store is full of photos
+    }
   }
   function load() {
     try {
@@ -1194,10 +1198,111 @@
 
   /* One dish, one form. A dish that came with the menu is never erased: it is
      hidden, so every bill that already names it still reads correctly. */
+  /* ---------------- dish photos ----------------
+     No server to upload to, so a dropped photo is shrunk in the browser and
+     kept with the dish. A phone camera file is three or four megabytes and
+     localStorage holds about five in total, so every photo goes through the
+     canvas first: longest side 1000px, JPEG at 0.72, which lands around 60-90KB
+     and still fills a phone screen in the lightbox. */
+  var MAX_PHOTOS = 6;
+  var PHOTO_SIDE = 1000;
+  var PHOTO_Q = 0.72;
+
+  function shrinkPhoto(file, done) {
+    var fr = new FileReader();
+    fr.onload = function () {
+      var im = new Image();
+      im.onload = function () {
+        var w = im.width, h = im.height;
+        var k = Math.min(1, PHOTO_SIDE / Math.max(w, h));
+        var c = document.createElement("canvas");
+        c.width = Math.round(w * k);
+        c.height = Math.round(h * k);
+        c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+        try {
+          done(c.toDataURL("image/jpeg", PHOTO_Q));
+        } catch (e) {
+          done(null); // a photo the browser will not re-encode
+        }
+      };
+      im.onerror = function () { done(null); };
+      im.src = fr.result;
+    };
+    fr.onerror = function () { done(null); };
+    fr.readAsDataURL(file);
+  }
+
+  function addPhotos(files) {
+    var list = [].slice.call(files || []);
+    var pics = list.filter(function (f) { return /^image\//.test(f.type); });
+    if (!pics.length) {
+      toast(list.length ? "Photos only \u2014 JPG or PNG" : "Nothing to add");
+      return;
+    }
+    var room = MAX_PHOTOS - S.edMedia.length;
+    if (room <= 0) { toast("Six photos is the limit"); return; }
+    var take = pics.slice(0, room);
+    if (pics.length > room) toast("Only the first " + room + " fit");
+    var left = take.length;
+    take.forEach(function (f) {
+      shrinkPhoto(f, function (src) {
+        if (src) S.edMedia.push({ src: src, video: false });
+        left -= 1;
+        if (!left) renderEdPhotos();
+      });
+    });
+  }
+
+  function edPhotosHTML() {
+    var tiles = S.edMedia.map(function (m, i) {
+      return '<div class="ephoto' + (i ? "" : " main") + '">' +
+        (m.video
+          ? '<video src="' + esc(m.src) + '" muted></video>'
+          : '<img src="' + esc(m.src) + '" alt="">') +
+        (i ? '<button class="pmain" data-edmain="' + i + '" title="Use on the menu row">' +
+          "Make first</button>" : '<span class="plbl">On the menu</span>') +
+        '<button class="prm" data-edrm="' + i + '" aria-label="Remove photo">&#10005;</button>' +
+        "</div>";
+    }).join("");
+    return tiles +
+      (S.edMedia.length < MAX_PHOTOS
+        ? '<button class="edrop" id="edDrop"><b>Drag photos here</b>' +
+          "<small>or tap to choose \u00b7 up to " + MAX_PHOTOS + "</small></button>"
+        : "");
+  }
+
+  function renderEdPhotos() {
+    var box = $("#edPhotos");
+    if (!box) return;
+    box.innerHTML = edPhotosHTML();
+    wireDrop();
+  }
+
+  function wireDrop() {
+    var z = $("#edDrop");
+    if (!z) return;
+    z.addEventListener("click", function () { $("#edFile").click(); });
+    ["dragenter", "dragover"].forEach(function (ev) {
+      z.addEventListener(ev, function (e) {
+        e.preventDefault(); e.stopPropagation(); z.classList.add("over");
+      });
+    });
+    ["dragleave", "dragend"].forEach(function (ev) {
+      z.addEventListener(ev, function () { z.classList.remove("over"); });
+    });
+    z.addEventListener("drop", function (e) {
+      e.preventDefault(); e.stopPropagation(); z.classList.remove("over");
+      addPhotos(e.dataTransfer && e.dataTransfer.files);
+    });
+  }
+
   function openEditor(id) {
     var r = rest();
     var it = id ? itemById(id) : null;
     var mine = id ? isCustom(id) : true;
+    S.edMedia = it && it.media && it.media.length
+      ? it.media.slice()
+      : it && it.img ? [{ src: it.img, video: false }] : [];
     var cats = r.categories.map(function (c) {
       return '<option value="' + c.id + '"' +
         (it && it.cat === c.id ? " selected" : "") + ">" + esc(c.name) + "</option>";
@@ -1220,9 +1325,11 @@
       "</select></label></div>" +
       '<label class="field"><span>Description</span><textarea id="edDesc" rows="2" ' +
       'placeholder="What is in it, in one line">' + esc(it ? it.desc : "") + "</textarea></label>" +
-      '<label class="field"><span>Photo <i class="opt">file in images/ or a link</i></span>' +
-      '<input id="edImg" type="text" value="' + esc(it ? it.img : "") +
-      '" placeholder="images/veg-momos.jpg"></label>' +
+      '<div class="field"><span>Photos <i class="opt">the first one shows on the menu ' +
+      'row</i></span><div class="edphotos" id="edPhotos">' + edPhotosHTML() + "</div>" +
+      '<input id="edFile" type="file" accept="image/*" multiple hidden></div>' +
+      '<label class="field"><span>Or a file already in images/, or a link</span>' +
+      '<input id="edImg" type="text" value="" placeholder="images/veg-momos.jpg"></label>' +
       '<div class="swrow"><div>On the menu today<small>Turn off when the kitchen runs out</small></div>' +
       '<button class="sw" id="edAvail" aria-pressed="' + (!it || it.available !== false) + '"></button></div>' +
       "</div>" +
@@ -1234,6 +1341,20 @@
 
     $("#sheet").classList.add("on");
     $("#scrim").classList.add("on");
+    wireDrop();
+    $("#edFile").addEventListener("change", function () {
+      addPhotos(this.files);
+      this.value = "";
+    });
+    // a path or a link typed in joins the same list
+    $("#edImg").addEventListener("change", function () {
+      var v = this.value.trim();
+      if (!v) return;
+      if (S.edMedia.length >= MAX_PHOTOS) { toast("Six photos is the limit"); return; }
+      S.edMedia.push({ src: v, video: /\.(mp4|webm)$/i.test(v) });
+      this.value = "";
+      renderEdPhotos();
+    });
   }
 
   function saveDish(id) {
@@ -1246,16 +1367,14 @@
       desc: $("#edDesc").value.trim(),
       cat: $("#edCat").value,
       veg: $("#edVeg").value === "veg",
-      img: $("#edImg").value.trim(),
+      img: S.edMedia[0] ? S.edMedia[0].src : "",
       available: $("#edAvail").getAttribute("aria-pressed") === "true",
       hidden: false
     };
     if (!v.name) { toast("Give the dish a name"); return; }
     var cat = r.categories.filter(function (c) { return c.id === v.cat; })[0];
     v.cuisine = cat ? cat.cuisine : "snacks";
-    // leave the photo strip alone unless the picture itself changed
-    v.media = it && v.img === it.img ? it.media
-      : v.img ? [{ src: v.img, video: false }] : [];
+    v.media = S.edMedia.slice();
 
     if (id) {
       S.overrides[r.id + "/" + id] = Object.assign({}, S.overrides[r.id + "/" + id], v);
@@ -1265,7 +1384,11 @@
         Object.assign({ id: nid, tags: ["n"], order: 999 }, v)
       ]);
     }
-    save(); closeSheet(); toast(id ? "Dish updated" : "Added to the menu");
+    if (!save()) {
+      toast("No room left for photos in this demo \u2014 remove one and save again");
+      return;
+    }
+    closeSheet(); toast(id ? "Dish updated" : "Added to the menu");
     renderAdMenu();
   }
 
@@ -1425,6 +1548,7 @@
       "[data-kitchen],[data-photos],[data-rtoggle],[data-settle],[data-bill]," +
       "[data-reopen],[data-newsession],[data-pin],[data-table],[data-edit]," +
       "[data-cline],[data-vround],[data-voidtable],[data-sbill],[data-defaults]," +
+      "[data-edrm],[data-edmain]," +
       "[data-newdish],[data-savedish],[data-deldish],[data-restore],[data-qr]," +
       "[data-tables]");
     if (!t) return;
@@ -1527,6 +1651,15 @@
       S.askVoid = null; save();
       toast("Table " + pad(vx.table) + " cancelled");
       renderAdOrders(); return;
+    }
+    if (d.edrm !== undefined) {
+      S.edMedia.splice(Number(d.edrm), 1);
+      renderEdPhotos(); return;
+    }
+    if (d.edmain !== undefined) {
+      var mv = S.edMedia.splice(Number(d.edmain), 1)[0];
+      S.edMedia.unshift(mv);
+      renderEdPhotos(); return;
     }
     if (d.defaults) {
       if (d.defaults === "ask") { S.askDefaults = true; renderAdSetup(); return; }
