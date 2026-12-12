@@ -128,7 +128,7 @@
   var IDLE_MS = 3 * 60 * 60 * 1000;
   var RLABEL = {
     placed: "Waiting", accepted: "Accepted", preparing: "In the kitchen",
-    served: "Served", cancelled: "Not available"
+    ready: "Ready", served: "Served", cancelled: "Not available"
   };
 
   function mySessions() {
@@ -164,6 +164,9 @@
     return x.rounds.filter(function (r) {
       return r.status === "accepted" || r.status === "preparing";
     }).sort(function (a, b) { return (a.readyAt || 0) - (b.readyAt || 0); });
+  }
+  function readyRounds(x) {
+    return x.rounds.filter(function (r) { return r.status === "ready"; });
   }
   function qtyOf(r) {
     return r.lines.reduce(function (a, l) { return a + l.qty; }, 0);
@@ -835,7 +838,7 @@
     }
     var r = rest(), t = sessionTotals(x);
     var closed = x.status === "closed";
-    var cooking = cookingRounds(x), waiting = waitingRounds(x);
+    var cooking = cookingRounds(x), waiting = waitingRounds(x), plated = readyRounds(x);
 
     var icon = "&#9203;", head, sub;
     if (closed) {
@@ -844,6 +847,13 @@
       sub = x.voided
         ? "The counter cancelled this order. Ask them if you would like to order again."
         : "Thank you. Please come again.";
+    } else if (plated.length) {
+      /* Cooked and on the pass. Saying "served" here while the plates are
+         still in the kitchen is the one thing that would make the guest
+         distrust this screen. */
+      icon = "&#10003;";
+      head = plated.length === 1 ? "Round " + plated[0].no + " is ready" : "Your food is ready";
+      sub = "It is on its way to your table.";
     } else if (cooking.length) {
       head = "Round " + cooking[0].no + " arriving";
       sub = 'in <b class="cd" data-cd="' + cooking[0].id + '">' + countdown(cooking[0].readyAt) + "</b>";
@@ -880,8 +890,10 @@
           ? "The counter could not make this"
           : rd.status === "served"
             ? "Served · ordered at " + fmtTime(rd.placedAt)
-            : 'Ready about ' + fmtTime(rd.readyAt) + ' · <b class="cd" data-cd="' + rd.id +
-              '">' + countdown(rd.readyAt) + "</b> to go";
+            : rd.status === "ready"
+              ? "Ready · on its way to your table"
+              : 'Ready about ' + fmtTime(rd.readyAt) + ' · <b class="cd" data-cd="' + rd.id +
+                '">' + countdown(rd.readyAt) + "</b> to go";
 
       var body = shut ? "" :
         '<div class="rbody"><div class="rwhen">' + when + "</div>" +
@@ -1084,15 +1096,18 @@
     var t = sessionTotals(x);
     var pending = waitingRounds(x).length;
     var cooking = cookingRounds(x);
+    var plated = readyRounds(x);
     var pill = x.status === "billing"
       ? '<span class="pill placed">Bill asked</span>'
       : pending
         ? '<span class="pill placed">' + pending + " new</span>"
-        : cooking.length
-          ? '<span class="pill accepted">Cooking</span>'
-          : liveRounds(x).length
-            ? '<span class="pill served">All served</span>'
-            : '<span class="pill cancelled">Nothing confirmed</span>';
+        : plated.length
+          ? '<span class="pill ready">Ready to serve</span>'
+          : cooking.length
+            ? '<span class="pill accepted">Cooking</span>'
+            : liveRounds(x).length
+              ? '<span class="pill served">All served</span>'
+              : '<span class="pill cancelled">Nothing confirmed</span>';
 
     var rounds = x.rounds.map(function (rd) {
       return '<div class="rblk ' + rd.status + '">' +
@@ -1169,11 +1184,16 @@
         '<div class="ract"><button class="btn ghost" data-reject="' + rd.id + '">Reject</button>' +
         '<button class="btn primary" data-accept="' + rd.id + '">Accept · ' + cur + " min</button></div>";
     }
+    /* A round normally reaches the counter already cooked, so serving it is the
+       one button that matters here; the older two stay for a place that runs
+       the whole floor from this one screen. */
     var next = rd.status === "accepted"
-      ? '<button class="btn primary" data-step="' + rd.id + ':preparing">Start cooking</button>'
+      ? '<button class="btn ghost" data-step="' + rd.id + ':preparing">Start cooking</button>'
       : rd.status === "preparing"
-        ? '<button class="btn primary" data-step="' + rd.id + ':served">Mark served</button>'
-        : "";
+        ? '<button class="btn ghost" data-step="' + rd.id + ':served">Mark served</button>'
+        : rd.status === "ready"
+          ? '<button class="btn primary" data-step="' + rd.id + ':served">Serve it</button>'
+          : "";
     return '<div class="ract"><button class="btn ghost" data-vround="' + rd.id +
       '">Cancel round</button>' + next + "</div>";
   }
