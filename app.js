@@ -1197,10 +1197,10 @@
       html += '<div class="card"><div class="hd">' + esc(c.name) + "</div>" +
         list.map(function (it) {
           var off = it.available === false;
-          return '<div class="mrow' + (off ? " soldout" : "") + '">' + thumbFor(it, "th") +
+          return '<div class="mrow' + (off ? " offday" : "") + '">' + thumbFor(it, "th") +
             '<div class="n">' + esc(it.name) + "<small>" + (it.veg ? "Veg" : "Non-veg") +
             " · ~" + it.prep + " min" + (isCustom(it.id) ? " · added here" : "") +
-            (off ? ' · <b class="so">off today</b>' : "") + "</small></div>" +
+            (off ? ' <b class="so">off today</b>' : "") + "</small></div>" +
             '<input type="number" value="' + it.price + '" data-price="' + it.id + '" aria-label="Price">' +
             '<button class="sw" data-avail="' + it.id + '" aria-pressed="' + (it.available !== false) +
             '" aria-label="Available today"></button>' +
