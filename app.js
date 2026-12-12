@@ -1657,7 +1657,11 @@
     if (d.nav) { go(d.nav); return; }
     if (d.jump) {
       var el = document.getElementById(d.jump);
-      if (el) window.scrollTo({ top: el.offsetTop - 150, behavior: "smooth" });
+      if (el) {
+        var head = document.querySelector("#scrMenu .menuhead");
+        var off = (head ? head.offsetHeight : 0) + 8;
+        window.scrollTo({ top: Math.max(0, el.offsetTop - off), behavior: "smooth" });
+      }
       return;
     }
     if (d.diet) {
