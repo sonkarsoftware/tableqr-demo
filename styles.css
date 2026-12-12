@@ -670,3 +670,6 @@ h1,h2,h3,h4{font-family:var(--font-display);margin:0;text-wrap:balance;letter-sp
   body.staff:not(.asguest) .daybar{grid-column:1/-1;padding:16px 8px 6px}
   body.staff:not(.asguest) .bill{margin:0 0 9px}
 }
+
+.dfrow{display:flex;gap:9px;padding:0 15px 15px}
+.dfrow .btn{flex:1}

@@ -68,7 +68,11 @@ to the next restaurant with nothing left of the last one:
 - online payment, which is **off** until a real gateway sits behind it
 
 Only the dishes stay — those live in `data.js`, one branch per restaurant.
-**Demo → Clear all demo orders and edits** puts every field back to the file.
+
+**Default → Reset to default** puts every field above back to what this build ships
+with, which is the way back from a colour or a name that did not work out. It asks once,
+and leaves the orders, the menu and your brand alone. **Demo → Clear all demo orders
+and edits** is the bigger hammer: it clears those too.
 
 ### Your own name on the table cards
 
@@ -186,6 +190,9 @@ count, tax and categories. The app picks it up with no other change.
 ## What is faked in this build
 
 - No backend. Orders do not reach another device; the owner panel reads the same browser.
+- Setup is saved per browser, not per restaurant. Change the accent colour on a phone and
+  the laptop still shows the old one, because each device keeps its own copy. In the real
+  build these live on the server and every device sees the same settings at once.
 - Staff sign-in is a PIN in `data.js`, for showing the three roles apart. It is not security.
 - Table sessions live in this one browser too, so two real phones at the same table
   would not share a bill yet. The server does that in the real build.

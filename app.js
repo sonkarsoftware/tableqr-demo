@@ -20,7 +20,7 @@
     pay: "counter", note: "",
     fVeg: false, fNon: false, cuisine: "all", q: "",
     adTab: "orders", activeSession: null, etaPick: {}, etaMsg: {},
-    shutRound: {}, askSettle: null, askVoid: null, openBill: {}
+    shutRound: {}, askSettle: null, askVoid: null, openBill: {}, askDefaults: false
   };
 
   /* ---------------- storage ---------------- */
@@ -1390,6 +1390,16 @@
       '<div class="brandpv">' + brandStrip() + "</div>" +
       "</div>" +
 
+      '<div class="card"><div class="hd">Default</div>' +
+      '<div class="hint" style="margin:11px 15px">Puts every field above back to what ' +
+      "this build ships with &mdash; the name, the bill, the tables, the photo and the " +
+      "colours. Orders and the menu are left alone.</div>" +
+      '<div class="dfrow">' + (S.askDefaults
+        ? '<button class="btn ghost" data-defaults="no">Keep my changes</button>' +
+          '<button class="btn danger" data-defaults="yes">Yes, reset</button>'
+        : '<button class="btn ghost block" data-defaults="ask">Reset to default</button>') +
+      "</div></div>" +
+
       '<div class="card"><div class="hd">Demo</div>' +
       '<div style="padding:13px 15px"><button class="btn ghost block" data-reset="1">' +
       "Clear all demo orders and edits</button></div></div>" +
@@ -1411,7 +1421,7 @@
       "[data-accept],[data-reject],[data-step],[data-eta],[data-avail],[data-reset],"+
       "[data-kitchen],[data-photos],[data-rtoggle],[data-settle],[data-bill]," +
       "[data-reopen],[data-newsession],[data-pin],[data-table],[data-edit]," +
-      "[data-cline],[data-vround],[data-voidtable],[data-sbill]," +
+      "[data-cline],[data-vround],[data-voidtable],[data-sbill],[data-defaults]," +
       "[data-newdish],[data-savedish],[data-deldish],[data-restore],[data-qr]," +
       "[data-tables]");
     if (!t) return;
@@ -1514,6 +1524,27 @@
       S.askVoid = null; save();
       toast("Table " + pad(vx.table) + " cancelled");
       renderAdOrders(); return;
+    }
+    if (d.defaults) {
+      if (d.defaults === "ask") { S.askDefaults = true; renderAdSetup(); return; }
+      S.askDefaults = false;
+      if (d.defaults === "yes") {
+        var rd0 = rest();
+        var keep = {};
+        Object.keys(S.settings).forEach(function (k) {
+          if (k !== rd0.id) keep[k] = S.settings[k];
+        });
+        S.settings = keep;
+        save();
+        var fresh = rest();
+        document.documentElement.style.setProperty("--accent", fresh.accent);
+        document.documentElement.style.setProperty("--accent-deep", fresh.accentDeep);
+        $("#adName").textContent = fresh.name + " \u00b7 " +
+          (S.staff && S.staff.role === "admin" ? "owner" : "counter");
+        renderChrome("admin"); // the bar at the top carries the name too
+        toast("Setup is back to default");
+      }
+      renderAdSetup(); return;
     }
     if (d.sbill) {
       S.openBill[d.sbill] = !S.openBill[d.sbill];
