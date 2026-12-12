@@ -290,7 +290,7 @@ const RESTAURANTS = [
    Change it here, or from Setup if you are handing the demo to someone. */
 const BRAND = {
   name: "Sonkar Software & Services",
-  site: "sonkarsoftware.github.io",
+  site: "www.sonkarsoftware.com",
 };
 
 const TAG_LABEL = { b: "Bestseller", c: "Chef's pick", s: "Spicy", n: "New" };
