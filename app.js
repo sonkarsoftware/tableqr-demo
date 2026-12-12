@@ -154,6 +154,33 @@
   }
   function stamp(x) { x.lastAt = Date.now(); }
 
+  /* A counter edit rewrites the round in place and leaves a mark, so the guest
+     sees that their table was changed and by whom. An empty round is a
+     cancelled round: there is nothing left for the kitchen to cook. */
+  function editLine(x, rd, i, how) {
+    var hit = rd.lines[i];
+    if (!hit) return;
+    if (how === "inc") hit.qty += 1;
+    else if (how === "dec") hit.qty -= 1;
+    else hit.qty = 0;
+    if (hit.qty < 1) rd.lines.splice(i, 1);
+    rd.editedAt = Date.now();
+    priceRound(rd);
+    if (!rd.lines.length) {
+      rd.status = "cancelled";
+      rd.msg = "Taken off at the counter.";
+    }
+    stamp(x); save();
+  }
+
+  function voidRound(x, rd, why) {
+    rd.status = "cancelled";
+    rd.msg = why;
+    rd.editedAt = Date.now();
+    priceRound(rd);
+    stamp(x); save();
+  }
+
   // a table nobody has touched for hours was left behind: close it so the next
   // family does not inherit the bill
   function pruneSessions() {
@@ -716,7 +743,7 @@
     x.pay = S.pay;
 
     var fresh = lines.map(function (l) {
-      return { name: l.name, qty: l.qty, price: l.price, veg: l.veg };
+      return { id: l.id, name: l.name, qty: l.qty, price: l.price, veg: l.veg };
     });
 
     // nothing has gone to the kitchen for a round still waiting to be accepted,
@@ -725,7 +752,7 @@
     if (open) {
       fresh.forEach(function (n) {
         var same = open.lines.filter(function (l) {
-          return l.name === n.name && l.price === n.price;
+          return l.id && n.id ? l.id === n.id : l.name === n.name && l.price === n.price;
         })[0];
         if (same) same.qty += n.qty; else open.lines.push(n);
       });
@@ -767,9 +794,11 @@
 
     var icon = "&#9203;", head, sub;
     if (closed) {
-      icon = "&#10003;";
-      head = x.autoClosed ? "Table closed" : "Bill settled";
-      sub = "Thank you. Please come again.";
+      icon = x.voided ? "&#10005;" : "&#10003;";
+      head = x.voided ? "Order cancelled" : x.autoClosed ? "Table closed" : "Bill settled";
+      sub = x.voided
+        ? "The counter cancelled this order. Ask them if you would like to order again."
+        : "Thank you. Please come again.";
     } else if (cooking.length) {
       head = "Round " + cooking[0].no + " arriving";
       sub = 'in <b class="cd" data-cd="' + cooking[0].id + '">' + countdown(cooking[0].readyAt) + "</b>";
@@ -816,6 +845,9 @@
             '<div class="amt">' + l.qty + " × " + money(l.price) + "</div></div>";
         }).join("") +
         (rd.note ? '<div class="rnote"><b>Your note:</b> ' + esc(rd.note) + "</div>" : "") +
+        (rd.editedAt && rd.status !== "cancelled"
+          ? '<div class="rnote from"><b>Changed at the counter</b> · ' +
+            fmtTime(rd.editedAt) + "</div>" : "") +
         (rd.msg ? '<div class="rnote from"><b>From the counter:</b> ' + esc(rd.msg) + "</div>" : "") +
         "</div>";
 
@@ -1020,10 +1052,19 @@
         '<span class="pill ' + rd.status + '">' + RLABEL[rd.status] + "</span>" +
         '<span class="t">' + (rd.status === "placed" ? ago(rd.placedAt) : fmtTime(rd.placedAt)) +
         "</span></div>" +
-        '<div class="oklines">' + rd.lines.map(function (l) {
-          return '<div class="okline"><span class="q">' + l.qty + "×</span>" +
+        '<div class="oklines">' + rd.lines.map(function (l, li) {
+          return '<div class="okline"><span class="q">' + l.qty + '×</span>' +
             '<span class="n">' + markFor(l) + " " + esc(l.name) + "</span>" +
-            '<span class="a">' + money(l.qty * l.price) + "</span></div>";
+            '<span class="a">' + money(l.qty * l.price) + "</span>" +
+            (canEdit(x, rd)
+              ? '<span class="ed">' +
+                '<button class="mini" data-cline="' + rd.id + ":" + li +
+                ':dec" aria-label="One less ' + esc(l.name) + '">&minus;</button>' +
+                '<button class="mini" data-cline="' + rd.id + ":" + li +
+                ':inc" aria-label="One more ' + esc(l.name) + '">+</button>' +
+                '<button class="mini x" data-cline="' + rd.id + ":" + li +
+                ':rm" aria-label="Take ' + esc(l.name) + ' off">&#10005;</button></span>'
+              : "") + "</div>";
         }).join("") + "</div>" +
         (rd.note ? '<div class="oknote"><b>Note:</b> ' + esc(rd.note) + "</div>" : "") +
         (rd.eta ? '<div class="oknote">Told the table: ready in ' + rd.eta + " minutes" +
@@ -1031,16 +1072,26 @@
         roundActions(x, rd) + "</div>";
     }).join("");
 
-    var asking = S.askSettle === x.id;
-    var foot = '<div class="okfoot"><span class="tot">' + money(t.total) + "</span>" +
-      '<button class="btn ghost" data-table="' + x.table + '">Open table view</button>' +
-      (asking
-        ? '<button class="btn ghost" data-settle="' + x.id + ':no">Keep open</button>' +
-          '<button class="btn primary" data-settle="' + x.id + ':yes">Confirm · free table ' +
-          pad(x.table) + "</button>"
-        : '<button class="btn ' + (x.status === "billing" ? "primary" : "ghost") +
-          '" data-settle="' + x.id + ':ask">Settle &amp; free table</button>') +
-      "</div>";
+    var asking = S.askSettle === x.id, voiding = S.askVoid === x.id;
+    var foot;
+    if (voiding) {
+      foot = '<div class="okfoot ask"><span class="tot">Cancel every round on table ' +
+        pad(x.table) + "?</span>" +
+        '<button class="btn ghost" data-voidtable="' + x.id + ':no">No, keep it</button>' +
+        '<button class="btn danger" data-voidtable="' + x.id +
+        ':yes">Yes, cancel the table</button></div>';
+    } else {
+      foot = '<div class="okfoot"><span class="tot">' + money(t.total) + "</span>" +
+        '<button class="btn ghost" data-table="' + x.table + '">Open table view</button>' +
+        (asking
+          ? '<button class="btn ghost" data-settle="' + x.id + ':no">Keep open</button>' +
+            '<button class="btn primary" data-settle="' + x.id + ':yes">Confirm · free table ' +
+            pad(x.table) + "</button>"
+          : '<button class="btn ghost" data-voidtable="' + x.id + ':ask">Cancel table</button>' +
+            '<button class="btn ' + (x.status === "billing" ? "primary" : "ghost") +
+            '" data-settle="' + x.id + ':ask">Settle &amp; free table</button>') +
+        "</div>";
+    }
 
     return '<div class="okcard' + (pending || x.status === "billing" ? " new" : "") + '">' +
       '<div class="okhead"><div class="tbadge"><small>TABLE</small><b>' + pad(x.table) + "</b></div>" +
@@ -1050,7 +1101,15 @@
       pill + "</div>" + rounds + foot + "</div>";
   }
 
+  /* The guest cannot unsend an order; the counter can undo anything. Somebody
+     says "drop the second one" and this is where it happens, whatever stage
+     the kitchen is at. */
+  function canEdit(x, rd) {
+    return x.status !== "closed" && rd.status !== "cancelled";
+  }
+
   function roundActions(x, rd) {
+    if (!canEdit(x, rd)) return "";
     if (rd.status === "placed") {
       var cur = S.etaPick[rd.id] || suggestEta(rd);
       return '<div class="etarow">' + [10, 15, 20, 30].map(function (m) {
@@ -1062,15 +1121,13 @@
         '<div class="ract"><button class="btn ghost" data-reject="' + rd.id + '">Reject</button>' +
         '<button class="btn primary" data-accept="' + rd.id + '">Accept · ' + cur + " min</button></div>";
     }
-    if (rd.status === "accepted") {
-      return '<div class="ract"><button class="btn primary" data-step="' + rd.id +
-        ':preparing">Start cooking</button></div>';
-    }
-    if (rd.status === "preparing") {
-      return '<div class="ract"><button class="btn primary" data-step="' + rd.id +
-        ':served">Mark served</button></div>';
-    }
-    return "";
+    var next = rd.status === "accepted"
+      ? '<button class="btn primary" data-step="' + rd.id + ':preparing">Start cooking</button>'
+      : rd.status === "preparing"
+        ? '<button class="btn primary" data-step="' + rd.id + ':served">Mark served</button>'
+        : "";
+    return '<div class="ract"><button class="btn ghost" data-vround="' + rd.id +
+      '">Cancel round</button>' + next + "</div>";
   }
 
   function suggestEta(o) {
@@ -1353,7 +1410,8 @@
       "[data-sadd],[data-close],[data-nav],[data-jump],[data-diet],[data-cuisine],[data-pay]," +
       "[data-accept],[data-reject],[data-step],[data-eta],[data-avail],[data-reset],"+
       "[data-kitchen],[data-photos],[data-rtoggle],[data-settle],[data-bill]," +
-      "[data-reopen],[data-newsession],[data-pin],[data-table],[data-edit],[data-sbill]," +
+      "[data-reopen],[data-newsession],[data-pin],[data-table],[data-edit]," +
+      "[data-cline],[data-vround],[data-voidtable],[data-sbill]," +
       "[data-newdish],[data-savedish],[data-deldish],[data-restore],[data-qr]," +
       "[data-tables]");
     if (!t) return;
@@ -1426,6 +1484,36 @@
         stamp(h2.s); save(); renderAdOrders();
       }
       return;
+    }
+    if (d.cline) {
+      var cp = d.cline.split(":"), hc = roundById(cp[0]);
+      if (hc && canEdit(hc.s, hc.r)) {
+        editLine(hc.s, hc.r, Number(cp[1]), cp[2]);
+        renderAdOrders();
+      }
+      return;
+    }
+    if (d.vround) {
+      var hv = roundById(d.vround);
+      if (hv && canEdit(hv.s, hv.r)) {
+        voidRound(hv.s, hv.r, "Cancelled at the counter.");
+        toast("Round " + hv.r.no + " cancelled");
+        renderAdOrders();
+      }
+      return;
+    }
+    if (d.voidtable) {
+      var vp = d.voidtable.split(":"), vx = sessionById(vp[0]);
+      if (!vx) return;
+      if (vp[1] === "ask") { S.askVoid = vx.id; renderAdOrders(); return; }
+      if (vp[1] === "no") { S.askVoid = null; renderAdOrders(); return; }
+      vx.rounds.forEach(function (rd) {
+        if (rd.status !== "cancelled") voidRound(vx, rd, "Cancelled at the counter.");
+      });
+      vx.status = "closed"; vx.closedAt = Date.now(); vx.autoClosed = false; vx.voided = true;
+      S.askVoid = null; save();
+      toast("Table " + pad(vx.table) + " cancelled");
+      renderAdOrders(); return;
     }
     if (d.sbill) {
       S.openBill[d.sbill] = !S.openBill[d.sbill];

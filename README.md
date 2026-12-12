@@ -94,6 +94,24 @@ The bar above each day carries that day's takings, so the evening reads off one
 line. Tap a bill to see what was served, the tax and how it closed &mdash;
 settled at the counter, cancelled, or closed automatically after three hours.
 
+## What the counter can change
+
+A guest cannot unsend an order. The counter can, at any stage, because that is
+how a floor actually works: somebody says "take the second one off" and
+somebody with a screen does it.
+
+| On the counter card | What happens |
+|---|---|
+| &minus; / + on a line | The quantity changes and the round is repriced, kitchen ticket and bill together. |
+| &#10005; on a line | The dish comes off. A round with nothing left in it is cancelled. |
+| **Cancel round** | The whole round goes, at any stage &mdash; waiting, accepted, cooking or served. |
+| **Cancel table** | Two taps: every round is cancelled and the table is freed, the bill ₹0. |
+
+Every edit stamps the round, and the guest's own screen says **Changed at the
+counter** with the time, so nobody is left wondering why their bill moved. A
+cancelled round tells them who cancelled it. None of this is a transaction log:
+a real build records who changed what, and when, against a staff account.
+
 ## Who can do what
 
 Three roles, three different doors.
@@ -101,7 +119,7 @@ Three roles, three different doors.
 | Role | How they get in | What they see |
 |---|---|---|
 | **Guest** | the table QR, `?r=sonkar&t=3` | the menu, their cart, their own table's bill. Nothing on any of those screens leads to the restaurant's side. |
-| **Counter** | `#staff`, PIN `1234` | the Orders board and the Settled bills, and any table opened as that guest sees it. No menu, no QR codes, no setup. |
+| **Counter** | `#staff`, PIN `1234` | the Orders board and the Settled bills, every order on them editable, and any table opened as that guest sees it. No menu, no QR codes, no setup. |
 | **Admin / owner** | `#staff`, PIN `9999` | all of the above plus the menu (add, edit, take off, put back), the table QR sheet and the setup. |
 
 The guest never authenticates and never can: a scan is the whole of their
@@ -152,7 +170,7 @@ The rules:
 |---|---|
 | More dishes while the last round is still **Waiting** | They fold into that round. Nothing has reached the kitchen yet, so the counter still sees one ticket to accept. |
 | More dishes after the counter **accepted** | A new round. The accepted one is never touched. |
-| Counter screen | One card per table, rounds stacked inside it, one running total at the foot. |
+| Counter screen | One card per table, rounds stacked inside it, every line editable, one running total at the foot. |
 | Guest screen | One page: every round with its own countdown, then the single running bill. |
 | Guest taps **Ask for the bill** | The session goes to `billing`. The table can still order — the button becomes *Need something else?* and reopens it. |
 | **Settle & free table** | Session closes. The next scan of that QR starts a fresh session with a fresh bill, which is how the next guests are told apart. |
