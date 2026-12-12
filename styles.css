@@ -46,6 +46,9 @@ h1,h2,h3,h4{font-family:var(--font-display);margin:0;text-wrap:balance;letter-sp
   body{background:#0A0908}
   .shell{box-shadow:0 0 0 1px var(--line),0 30px 90px rgba(0,0,0,.6)}
 }
+/* the bar is for staff only: display:flex here would otherwise beat the
+   hidden attribute and show a guest "COUNTER / Sign out" on their own phone */
+.staffbar[hidden]{display:none}
 .staffbar{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:8px;
   padding:7px 10px;background:#07070A;border-bottom:1px solid #1D1B26;font-size:12px}
 .staffbar .dot{width:7px;height:7px;border-radius:50%;background:#6F7BFF;flex:none}
