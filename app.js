@@ -1525,10 +1525,11 @@
       (hint ? "<small>" + esc(hint) + "</small>" : "") + "</div>" +
       '<input type="text" data-setb="' + key + '" value="' + esc(value || "") + '"></label>';
   }
-  function nrow(key, label, hint, value, min) {
+  function nrow(key, label, hint, value, min, max) {
     return '<label class="srow"><div class="n">' + esc(label) +
       (hint ? "<small>" + esc(hint) + "</small>" : "") + "</div>" +
-      '<input type="number" data-set="' + key + '" data-min="' + min + '" value="' + value + '"></label>';
+      '<input type="number" data-set="' + key + '" data-min="' + min +
+      '" data-max="' + (max || 9999) + '" value="' + value + '"></label>';
   }
 
   function renderAdSetup() {
@@ -1548,9 +1549,9 @@
 
       '<div class="card"><div class="hd">Bill and tables</div>' +
       trow("currency", "Currency symbol", "", r.currency) +
-      nrow("taxPercent", "Tax on the bill", "Percent added at checkout", r.taxPercent, 0) +
+      nrow("taxPercent", "Tax on the bill", "Percent added at checkout", r.taxPercent, 0, 50) +
       trow("taxLabel", "Tax label", "How it reads on the bill", r.taxLabel) +
-      nrow("tableCount", "Tables", "One QR code per table", r.tableCount, 1) +
+      nrow("tableCount", "Tables", "One QR code per table", r.tableCount, 1, 60) +
       '<div class="srow"><div class="n">Online payment<small>Off by default. Turn on only ' +
       "when a real gateway is connected.</small></div>" +
       '<button class="sw" data-set-toggle="onlinePayment" aria-pressed="' + !!r.onlinePayment +
@@ -1853,8 +1854,12 @@
     if (t.dataset.set) {
       var r = rest();
       var min = Number(t.dataset.min || 1);
+      var max = Number(t.dataset.max || 9999);
+      // a slip of the finger during a demo should not print 300 QR cards
+      var n = Math.min(max, Math.max(min, Number(t.value) || 0));
+      t.value = n;
       S.settings[r.id] = Object.assign({}, S.settings[r.id]);
-      S.settings[r.id][t.dataset.set] = Math.max(min, Number(t.value) || 0);
+      S.settings[r.id][t.dataset.set] = n;
       save(); clampTable(); toast("Saved");
       return;
     }
