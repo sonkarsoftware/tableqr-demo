@@ -245,7 +245,7 @@ const RESTAURANTS = [
     currency: "₹",
     taxPercent: 5,
     taxLabel: "GST 5%",
-    onlinePayment: true,
+    onlinePayment: false,
     tableCount: 10,
     openHours: "11:00 am – 11:00 pm",
     accent: "#E8B65A",
