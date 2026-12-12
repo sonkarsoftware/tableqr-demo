@@ -18,7 +18,7 @@ restaurant and table.
 
 | File | What it holds |
 |---|---|
-| `data.js` | Every restaurant, category and dish. **This is the only file you edit to change a menu.** |
+| `data.js` | Every restaurant, category and dish, plus `BRAND`. **This is the only file you edit to change a menu.** |
 | `app.js` | Screens, roles, cart, order flow, counter and admin panels |
 | `styles.css` | One dark theme, driven by tokens in `:root` |
 | `vendor/qrcode.js` | QR encoder (MIT, Kazuhiko Arase) |
@@ -55,6 +55,37 @@ well under 200 KB:
 ```
 ffmpeg -i clip-from-phone.mp4 -t 3 -vf "scale=560:420:force_original_aspect_ratio=increase,crop=560:420" -c:v libx264 -crf 31 -an dish.mp4
 ```
+
+## Handing the demo to another restaurant
+
+Everything a guest reads is typed in **Setup**, so the same build can be shown
+to the next restaurant with nothing left of the last one:
+
+- short name, full name, tagline, address, phone, opening hours
+- currency symbol, tax percent and the label it carries on the bill
+- how many tables (the QR sheet follows at once)
+- the welcome photo, and the two accent colours
+- online payment, which is **off** until a real gateway sits behind it
+
+Only the dishes stay — those live in `data.js`, one branch per restaurant.
+**Demo → Clear all demo orders and edits** puts every field back to the file.
+
+### Your own name on the table cards
+
+`BRAND` in `data.js` is printed at the foot of every table QR card, and can be
+changed from Setup without touching the file:
+
+```js
+const BRAND = {
+  name: "Sonkar Software & Services",
+  site: "sonkarsoftware.github.io",
+  line: "Custom web software",
+};
+```
+
+The card is what a guest picks up, so it is also how the restaurant next door
+finds whoever built this. Tapping a card on the Table QR tab shows it full
+size, big enough to scan across a table.
 
 ## Who can do what
 
