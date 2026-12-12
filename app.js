@@ -284,18 +284,29 @@
   };
   function myTabs() { return ROLE_TABS[S.staff && S.staff.role] || ROLE_TABS.counter; }
   function homeTab() { return S.staff && S.staff.role === "admin" ? "menu" : "orders"; }
+  /* The sticky app bar, cart bar and admin bar all start below the staff bar.
+     Measure it rather than hard-coding a height, or they sit a few pixels off
+     and the page shows through the gap. */
+  function setBarOffset() {
+    var bar = $("#staffBar");
+    var h = bar && !bar.hidden ? bar.offsetHeight : 0;
+    document.documentElement.style.setProperty("--bar", h + "px");
+  }
+  window.addEventListener("resize", setBarOffset);
+
   function renderChrome(v) {
     var bar = $("#staffBar");
     bar.hidden = !S.staff;
     document.body.classList.toggle("staff", !!S.staff);
     document.body.classList.toggle("asguest", !!(S.staff && S.asGuest));
-    if (!S.staff) return;
+    if (!S.staff) { setBarOffset(); return; }
     $("#sbRole").textContent = S.staff.role === "admin" ? "ADMIN" : "COUNTER";
     $("#sbWhere").textContent = S.asGuest
       ? "Table " + pad(S.table) + " · seeing what the guest sees"
       : rest().name + " · " + (S.staff.role === "admin" ? "admin" : "counter");
     bar.classList.toggle("warn", !!S.asGuest);
     $("#sbBack").hidden = !S.asGuest;
+    setBarOffset();
   }
 
   function staffAccounts() { return rest().staff || []; }

@@ -49,6 +49,12 @@ h1,h2,h3,h4{font-family:var(--font-display);margin:0;text-wrap:balance;letter-sp
 /* the bar is for staff only: display:flex here would otherwise beat the
    hidden attribute and show a guest "COUNTER / Sign out" on their own phone */
 .staffbar[hidden]{display:none}
+/* How far down the sticky bars start: the staff bar's real height when it is
+   on screen, nothing when it is not. The guest never sees the staff bar, so on
+   a guest's phone the bars must sit flush against the top. The script measures
+   the bar and overwrites --bar; this is only the first-paint value. */
+:root{--bar:0px}
+.shell:has(> .staffbar:not([hidden])){--bar:41px}
 .staffbar{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:8px;
   padding:7px 10px;background:#07070A;border-bottom:1px solid #1D1B26;font-size:12px}
 .staffbar .dot{width:7px;height:7px;border-radius:50%;background:#6F7BFF;flex:none}
@@ -104,7 +110,7 @@ h1,h2,h3,h4{font-family:var(--font-display);margin:0;text-wrap:balance;letter-sp
   color:var(--accent);display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:800}
 
 /* ---------- app bar ---------- */
-.appbar{position:sticky;top:34px;z-index:40;background:rgba(16,14,11,.95);
+.appbar{position:sticky;top:var(--bar);z-index:40;background:rgba(16,14,11,.95);
   backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .appbar .line1{display:flex;align-items:center;gap:10px;padding:10px 14px 8px}
 .appbar .who{flex:1;min-width:0}
@@ -185,7 +191,7 @@ h1,h2,h3,h4{font-family:var(--font-display);margin:0;text-wrap:balance;letter-sp
 .railcard .pr{margin-top:6px;font-size:13px;color:var(--accent);font-weight:700}
 
 /* ---------- category tabs ---------- */
-.catbar{position:sticky;top:34px;z-index:38;background:rgba(16,14,11,.96);
+.catbar{position:sticky;top:var(--bar);z-index:38;background:rgba(16,14,11,.96);
   backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:9px 0 8px}
 .catbar .chips{padding-bottom:0}
 
@@ -286,7 +292,7 @@ h1,h2,h3,h4{font-family:var(--font-display);margin:0;text-wrap:balance;letter-sp
 .qtybox span{min-width:26px;text-align:center;font-weight:800}
 
 /* ---------- cart screen ---------- */
-.topbar{position:sticky;top:34px;z-index:40;display:flex;align-items:center;gap:12px;
+.topbar{position:sticky;top:var(--bar);z-index:40;display:flex;align-items:center;gap:12px;
   padding:12px 14px;background:rgba(16,14,11,.96);backdrop-filter:blur(10px);
   border-bottom:1px solid var(--line)}
 .topbar h2{font-size:18px}
@@ -341,7 +347,7 @@ h1,h2,h3,h4{font-family:var(--font-display);margin:0;text-wrap:balance;letter-sp
 .note p{margin:5px 0 0;font-size:14px}
 
 /* ---------- admin ---------- */
-.adminbar{position:sticky;top:34px;z-index:40;background:rgba(16,14,11,.96);
+.adminbar{position:sticky;top:var(--bar);z-index:40;background:rgba(16,14,11,.96);
   backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:12px 0 0}
 .adminbar .hd{display:flex;align-items:center;gap:10px;padding:0 16px 10px}
 .adminbar .hd h2{font-size:19px;flex:1}
