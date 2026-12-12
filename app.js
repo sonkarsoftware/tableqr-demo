@@ -45,6 +45,25 @@
       ["rid", "table", "guest", "cart", "sessions", "overrides", "settings", "activeSession",
         "note", "custom", "staff", "asGuest", "brand"]
         .forEach(function (k) { if (d[k] !== undefined && d[k] !== null) S[k] = d[k]; });
+      // A demo saved before this build may name a restaurant that no longer
+      // exists. Every dish edit, price and setting hangs off that id, so they
+      // would all go quiet: carry them across to the restaurant that replaced
+      // it. Old orders stay behind on purpose — nobody wants last month's test
+      // tables back on the counter.
+      var known = RESTAURANTS.some(function (x) { return x.id === S.rid; });
+      if (!known) {
+        var from = S.rid, to = RESTAURANTS[0].id;
+        S.rid = to;
+        if (S.custom[from] && !S.custom[to]) S.custom[to] = S.custom[from];
+        if (S.settings[from] && !S.settings[to]) S.settings[to] = S.settings[from];
+        var moved = {};
+        Object.keys(S.overrides).forEach(function (k) {
+          var isOld = k.indexOf(from + "/") === 0;
+          var nk = isOld ? to + "/" + k.slice(from.length + 1) : k;
+          if (!isOld || S.overrides[nk] === undefined) moved[nk] = S.overrides[k];
+        });
+        S.overrides = moved;
+      }
     } catch (e) { /* ignore a corrupt or blocked store */ }
   }
 
@@ -77,8 +96,11 @@
     return allItems().filter(function (i) { return i.id === id; })[0];
   }
   function isCustom(id) {
-    return (S.custom[S.rid] || []).some(function (it) { return it.id === id; });
+    return (S.custom[rest().id] || []).some(function (it) { return it.id === id; });
   }
+  // every edit to a dish hangs off this key; rest() decides it, never S.rid,
+  // which can still name a restaurant an older build had
+  function ovKey(id) { return rest().id + "/" + id; }
   function money(n) {
     return rest().currency + Number(n).toLocaleString("en-IN");
   }
@@ -1731,15 +1753,18 @@
     if (d.savedish !== undefined) { saveDish(d.savedish || null); return; }
     if (d.deldish) { removeDish(d.deldish); return; }
     if (d.restore) {
-      var rk = S.rid + "/" + d.restore;
+      var rk = ovKey(d.restore);
       S.overrides[rk] = Object.assign({}, S.overrides[rk], { hidden: false });
       save(); toast("Back on the menu"); renderAdMenu(); return;
     }
     if (d.avail) {
-      var key = S.rid + "/" + d.avail;
+      var key = ovKey(d.avail);
       var cur = itemById(d.avail);
-      S.overrides[key] = Object.assign({}, S.overrides[key], { available: !(cur.available !== false) });
-      save(); renderAdMenu(); return;
+      var on = !(cur.available !== false);
+      S.overrides[key] = Object.assign({}, S.overrides[key], { available: on });
+      save();
+      toast(cur.name + (on ? " is back on" : " is off for today"));
+      renderAdMenu(); return;
     }
     if (d.tables) { S.adTab = "setup"; renderAdmin(); return; }
     if (d.reset) {
@@ -1772,7 +1797,7 @@
   document.addEventListener("change", function (e) {
     var t = e.target;
     if (t.dataset.price) {
-      var key = S.rid + "/" + t.dataset.price;
+      var key = ovKey(t.dataset.price);
       S.overrides[key] = Object.assign({}, S.overrides[key], { price: Math.max(0, Number(t.value) || 0) });
       save(); toast("Price updated");
       return;
